@@ -8,6 +8,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#take-a-tour">Take a tour</a> &nbsp;·&nbsp;
+  <a href="#deploy-to-cloudflare-pages">Cloudflare Pages</a> &nbsp;·&nbsp;
   <a href="docs/prompts.md">Prompt cookbook</a> &nbsp;·&nbsp;
   <a href="AGENTS.md">Architecture</a>
 </p>
@@ -122,6 +123,42 @@ The [prompt cookbook](docs/prompts.md) covers new furniture, UI colors, material
 | `mise run preview` | `npm run preview` | Serves the most recent production build locally. |
 
 **To share an offline walkthrough**, build once and open `dist/Manaira.html` in a WebGL 2 browser. The file includes the code, fonts, textures and model.
+
+## Deploy to Cloudflare Pages
+
+Run `mise run preview-pages` (or `npm run pages:dev`) to build and try the site at [localhost:8788](http://localhost:8788). Setup installs Wrangler locally. The preview needs no Cloudflare account.
+
+### Automatic deployments from GitHub
+
+In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages → Create application → Continue to Pages → Import an existing Git repository**. Select **brunojppb/manaira-flat** and use these [build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/).
+
+| Setting | Value |
+| --- | --- |
+| Project name | `manaira-flat` |
+| Production branch | `main` |
+| Framework preset | None |
+| Root directory | Leave blank to use the repository root |
+| Build command | `npm run build:pages` |
+| Build output directory | `dist-pages` |
+
+Choose **Save and Deploy**. The [Pages build image](https://developers.cloudflare.com/pages/configuration/build-image/) reads the Node version from [.node-version](.node-version). No environment variables or API keys are needed. With [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/), pushes to `main` update production and other branches get previews by default.
+
+**What gets published?** Only `dist-pages/` goes live. The viewer includes the floor plan and starter layouts. Personal edits stay in the browser and are separate for localhost, preview URLs and the production domain. The offline HTML stays in `dist/`.
+
+<details>
+<summary>Manual deployment with Wrangler</summary>
+
+For a new [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) project, run these commands from `main` after setup. Skip the project creation step if the project already exists. Cloudflare requires a new project if you later want to switch from Direct Upload to Git integration.
+
+```sh
+npx wrangler login
+npx wrangler pages project create manaira-flat --production-branch main
+mise run deploy-pages
+```
+
+`mise run deploy-pages` (or `npm run pages:deploy`) rebuilds and publishes the current checkout using [wrangler.jsonc](wrangler.jsonc). To build without publishing, use `mise run build-pages` or `npm run build:pages`.
+
+</details>
 
 ## Where the measurements come from
 

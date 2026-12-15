@@ -1,5 +1,9 @@
 node_modules/
 dist/
+dist-pages/
+.wrangler/
+.dev.vars
+.dev.vars.*
 .playwright-mcp/
 .DS_Store
 

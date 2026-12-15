@@ -7,6 +7,7 @@ This is a local 3D apartment editor. Keep the surveyed shell, proposed remodelin
 - From a new checkout, run `mise install`, `mise run setup`, then `mise run dev`. The [mise configuration](mise.toml) pins Node and provides npm tasks. No API keys are required.
 - Run `mise run test` and `mise run build` after code changes. The equivalent commands are `npm test` and `npm run build`.
 - Use `mise run preview` to check the built site. Also check `dist/Manaira.html` when changing asset paths, bundling or dependencies. Keep both builds usable without remote fonts, textures or services.
+- Use `mise run preview-pages` for a local Cloudflare Pages check. The Pages build writes only the web viewer to `dist-pages/`. Keep the output path in [wrangler.jsonc](wrangler.jsonc) aligned with `build:pages` in [package.json](package.json) and the [dashboard settings](README.md#deploy-to-cloudflare-pages). Keep [.node-version](.node-version) in sync with [mise.toml](mise.toml). The `deploy-pages` task publishes to Cloudflare.
 - Keep private footage, IFC and USDZ files, local settings, dependencies and generated builds out of Git. The repository is public. Use rendered app screenshots in `previews/`.
 - Use the GitHub CLI (`gh`) for GitHub access. Include full URLs when referencing issues or pull requests.
 

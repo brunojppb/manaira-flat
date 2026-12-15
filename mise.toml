@@ -21,6 +21,18 @@ run = "npm run build"
 description = "Serve the last production build"
 run = "npm run preview"
 
+[tasks.build-pages]
+description = "Build the Cloudflare Pages site in dist-pages/"
+run = "npm run build:pages"
+
+[tasks.preview-pages]
+description = "Build and serve the site locally with Wrangler"
+run = "npm run pages:dev"
+
+[tasks.deploy-pages]
+description = "Build and publish the site to Cloudflare Pages"
+run = "npm run pages:deploy"
+
 [tasks.survey]
 description = "Print survey JSON from the original Manaíra IFC export"
 tools = { python = "3.14.2" }
