@@ -1,0 +1,618 @@
+@font-face {
+  font-family: Inter;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  font:
+    14px Inter,
+    Arial,
+    sans-serif;
+  --ink: #222222;
+  color: var(--ink);
+  --accent: #b4235a;
+  --on-accent: #ffffff;
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, white);
+  --accent-focus: var(--accent);
+  --paper: #fdfcf9;
+  --line: #e5e1da;
+  --bar: 75px;
+  --space: 22px;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  background: var(--paper);
+}
+header,
+.brand,
+.actions,
+nav,
+button,
+#room,
+#toolbar,
+.line,
+.title,
+.row {
+  display: flex;
+  align-items: center;
+}
+header {
+  position: relative;
+  height: var(--bar);
+  justify-content: space-between;
+  padding: 0 19px;
+  border-bottom: 1px solid var(--line);
+  z-index: 5;
+}
+.brand {
+  gap: 11px;
+}
+.brand img {
+  width: 38px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 20px;
+  letter-spacing: -0.9px;
+  font-weight: 710;
+}
+small {
+  font-size: 12px;
+  color: #746e65;
+  font-weight: 490;
+  display: block;
+  margin-top: 3px;
+}
+b {
+  padding: 0 2px;
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.6px;
+}
+h3 {
+  margin: 17px 0 10px;
+  font-size: 13px;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 580;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 9px;
+  min-height: 36px;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+button:disabled {
+  opacity: 0.27;
+  cursor: default;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
+}
+svg.lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+  flex: none;
+}
+nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #eae9e5;
+  border-radius: 14px;
+  padding: 4px;
+}
+nav button {
+  height: 37px;
+  color: #484848;
+  padding: 0 clamp(9px, 1vw, 17px);
+}
+nav [aria-pressed='true'] {
+  background: var(--accent-soft);
+  box-shadow: 0 1px 4px #3725111f;
+  color: var(--ink);
+}
+.actions {
+  gap: 3px;
+}
+.actions button {
+  padding: 0 10px;
+}
+.actions .primary {
+  margin-left: 6px;
+  height: 40px;
+  padding: 0 16px;
+}
+main {
+  height: calc(100dvh - var(--bar));
+  position: relative;
+  background: #fbfbfb;
+  overflow: hidden;
+}
+#viewport {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#viewport:active {
+  cursor: grabbing;
+}
+.ground {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 54% 48% at 50% 62%, #59381d40, transparent 84%);
+  pointer-events: none;
+}
+.plan .ground,
+.inside .ground {
+  display: none;
+}
+.evening main {
+  background: #eae1d7;
+}
+.float,
+dialog {
+  border: 1px solid #44341a1c;
+  background: var(--paper);
+  border-radius: 15px;
+  box-shadow:
+    0 4px 14px #45321b0a,
+    0 12px 39px #37230e10,
+    0 1px 3px #3b24090c;
+}
+.float {
+  position: absolute;
+  top: var(--space);
+}
+.left {
+  left: var(--space);
+}
+.right {
+  right: var(--space);
+}
+.switch {
+  height: 41px;
+  padding: 0 16px;
+  border-radius: 12px;
+  box-shadow:
+    0 3px 8px #3920070d,
+    0 1px 3px #3920070a;
+}
+#room,
+#rooms,
+#toolbar,
+#hint,
+#toast {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#room {
+  padding: 2px 3px;
+  border-radius: 12px;
+}
+#room button {
+  padding: 0 9px;
+}
+#room [data-act='rooms'] {
+  min-width: 105px;
+}
+#room svg {
+  width: 16px;
+}
+#rooms {
+  top: calc(var(--space) + 48px);
+  width: 215px;
+  padding: 7px;
+  max-height: calc(100% - 93px);
+  overflow: auto;
+  z-index: 3;
+}
+#rooms button,
+.list button {
+  justify-content: space-between;
+  width: 100%;
+}
+#toolbar {
+  top: auto;
+  bottom: 39px;
+  gap: 3px;
+  padding: 7px 8px;
+  z-index: 1;
+}
+#toolbar button {
+  min-width: 38px;
+  height: 39px;
+  padding: 0 10px;
+}
+#toolbar em {
+  height: 20px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 6px;
+}
+button.primary,
+#toolbar button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+  padding: 0 16px;
+}
+.primary:hover:not(:disabled),
+#toolbar .primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+#hint,
+#toast {
+  position: absolute;
+  bottom: 13px;
+  color: #746e65;
+  font-size: 12px;
+  font-weight: 480;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+}
+#toast,
+.inside #hint {
+  bottom: 21px;
+  background: #21201ee8;
+  color: #fffdf6;
+  padding: 10px 16px;
+  border-radius: 11px;
+}
+#toast {
+  bottom: 104px;
+  z-index: 5;
+}
+aside {
+  width: 273px;
+  padding: 16px;
+  overflow-y: auto;
+  max-height: calc(100% - 2 * var(--space));
+  scrollbar-width: thin;
+  scrollbar-color: #bfb6a9 transparent;
+  z-index: 2;
+}
+#left {
+  width: 245px;
+}
+.title,
+.row {
+  justify-content: space-between;
+  gap: 8px;
+}
+.title button {
+  min-height: 30px;
+  width: 30px;
+  padding: 0;
+}
+.rule {
+  border: 0;
+  background: var(--line);
+  height: 1px;
+  margin: 13px 0;
+}
+.line {
+  gap: 7px;
+}
+.line button,
+.outline,
+select {
+  background: #fffdfa;
+  border: 1px solid #dcd6cf;
+  flex: 1;
+  min-height: 38px;
+  border-radius: 9px;
+}
+.outline,
+select {
+  width: 100%;
+  padding: 0 10px;
+}
+.list button {
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 12px;
+  white-space: normal;
+}
+.layouts button {
+  text-align: left;
+  gap: 12px;
+  justify-content: start;
+  width: 100%;
+  padding: 9px 7px;
+  border: 1px solid transparent;
+  margin: 4px 0;
+  white-space: normal;
+}
+.layouts img {
+  width: 58px;
+  height: 59px;
+  object-fit: contain;
+}
+.layouts small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+button.chosen,
+.layouts button.chosen {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+button.chosen small {
+  color: #595459;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 9px;
+  margin-top: 9px;
+}
+.swatches button {
+  border-radius: 50%;
+  min-height: 0;
+  aspect-ratio: 1;
+  border: 1px solid #0001;
+}
+.swatches .active {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+#library {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+#library button {
+  padding: 4px 4px 8px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  display: block;
+}
+#library img {
+  width: 100%;
+  height: 93px;
+  display: block;
+  object-fit: contain;
+  transform: scaleY(-1);
+  background: linear-gradient(140deg, #e9dfd3, #f3eee5);
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+#labels button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #fffdf5ed;
+  font-size: 12px;
+  padding: 0 9px;
+  min-height: 27px;
+  box-shadow: 0 2px 6px #0001;
+}
+#labels button:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+.silhouette {
+  pointer-events: none;
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(45vw, 51vh);
+  fill: #212523a8;
+  stroke: #fff8;
+}
+#exit {
+  right: var(--space);
+}
+.present header,
+.present .switch,
+.present #room,
+.present #toolbar,
+.present #hint,
+.present aside,
+.present #rooms {
+  display: none;
+}
+.present main {
+  height: 100dvh;
+}
+dialog {
+  padding: 23px;
+  width: min(415px, 94vw);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #261b1160;
+  backdrop-filter: blur(4px);
+}
+p {
+  font-size: 13px;
+  color: #605c55;
+  line-height: 1.6;
+  margin: 9px 0;
+}
+dialog input {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  margin: 16px 0;
+}
+#walkpad {
+  display: none;
+}
+@media (max-width: 1150px) {
+  :root {
+    --space: 14px;
+  }
+  .brand img {
+    width: 30px;
+  }
+  .brand {
+    gap: 7px;
+  }
+  .brand small {
+    font-size: 10px;
+  }
+  h1 {
+    font-size: 17px;
+  }
+  header {
+    padding: 0 11px;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .actions button {
+    padding: 0 7px;
+  }
+  .actions .primary {
+    padding: 0 11px;
+  }
+  aside,
+  #left {
+    max-height: calc(100% - 120px);
+    width: 239px;
+  }
+}
+@media (max-width: 970px) {
+  :root {
+    --bar: 111px;
+  }
+  header {
+    padding-bottom: 48px;
+  }
+  nav {
+    bottom: 7px;
+  }
+  nav button {
+    height: 33px;
+    min-height: 32px;
+    padding: 0 12px;
+  }
+}
+@media (max-width: 740px) {
+  :root {
+    --space: 11px;
+    --bar: 103px;
+  }
+  nav {
+    width: calc(100% - 16px);
+    padding: 3px;
+  }
+  nav button {
+    font-size: clamp(9px, 2.55vw, 12px);
+    padding: 0 2px;
+    flex: 1;
+  }
+  .actions span,
+  .switch span,
+  #toolbar .primary span {
+    display: none;
+  }
+  .actions .primary {
+    height: 34px;
+    min-height: 34px;
+  }
+  .switch {
+    padding: 0 11px;
+  }
+  #toolbar {
+    bottom: 36px;
+    gap: 0;
+    padding: 5px;
+  }
+  #toolbar button {
+    min-width: 0;
+    padding: 0 clamp(6px, 2vw, 11px);
+  }
+  #toolbar button.primary {
+    padding: 0 10px;
+  }
+  #toolbar em {
+    margin: 0 3px;
+  }
+  aside,
+  #left {
+    max-height: calc(100% - 83px);
+  }
+  #hint {
+    font-size: 10px;
+  }
+  #labels button {
+    padding: 0 4px;
+    font-size: 9px;
+    min-height: 21px;
+  }
+}
+@media (pointer: coarse) {
+  #walkpad {
+    position: absolute;
+    bottom: 70px;
+    left: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    gap: 4px;
+  }
+  #walkpad button {
+    background: #fffc;
+    height: 44px;
+    touch-action: none;
+  }
+  #walkpad button:first-child {
+    grid-column: 2;
+  }
+  #walkpad button:nth-child(2) {
+    grid-column: 1;
+  }
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fcfbf8" />
+    <title>Apt Manaíra · Flat studio</title>
+    <link rel="icon" href="/logo.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/logo.svg" alt="" />
+        <div>
+          <h1>Apt Manaíra</h1>
+          <small>75.3 m² <b>·</b> 3 bedrooms <b>·</b> 2 baths</small>
+        </div>
+      </div>
+      <nav aria-label="Camera views"></nav>
+      <div class="actions">
+        <button data-act="help" title="Controls and shortcuts"><i data-i="Info"></i></button>
+        <button data-act="light" title="Change lighting"><i data-i="Sun"></i></button>
+        <button data-act="photo" title="Download image"><i data-i="Camera"></i></button>
+        <button data-act="present" class="primary" title="Present">
+          <i data-i="Maximize"></i><span>Present</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="ground"></div>
+      <canvas id="viewport" aria-label="Interactive apartment model"></canvas>
+      <div id="labels"></div>
+      <div class="silhouette" hidden>
+        <svg viewBox="0 0 220 260">
+          <path
+            d="M1 260Q8 223 63 210L72 193V163Q54 152 50 128Q36 127 37 96L44 92V68A66 66 0 0 1 176 68V92L183 96Q184 127 170 128Q166 152 148 163V193L157 210Q212 223 219 260"
+          />
+        </svg>
+      </div>
+      <button class="float left switch" data-act="layouts" title="Layouts">
+        <i data-i="Layers"></i><span>Layouts</span>
+      </button>
+      <button class="float right switch" data-act="details" title="Details">
+        <i data-i="SlidersHorizontal"></i><span>Details</span>
+      </button>
+      <div id="room" class="float">
+        <button data-act="prev" title="Previous room"><i data-i="ChevronLeft"></i></button>
+        <button data-act="rooms" aria-expanded="false"></button>
+        <button data-act="next" title="Next room"><i data-i="ChevronRight"></i></button>
+      </div>
+      <section id="rooms" class="float" hidden></section>
+      <aside id="left" class="left float" hidden></aside>
+      <aside id="right" class="right float" hidden></aside>
+      <div id="toolbar" class="float">
+        <button data-act="undo" title="Undo (⌘Z)"><i data-i="Undo2"></i></button>
+        <button data-act="redo" title="Redo (⇧⌘Z)"><i data-i="Redo2"></i></button>
+        <em></em>
+        <button data-act="ccw" title="Orbit left"><i data-i="RotateCcw"></i></button>
+        <button data-act="cw" title="Orbit right"><i data-i="RotateCw"></i></button>
+        <em></em>
+        <button data-act="minus" title="Zoom out"><i data-i="Minus"></i></button>
+        <button data-act="reset" title="Fit to view"><i data-i="Scan"></i></button>
+        <button data-act="plus" title="Zoom in"><i data-i="Plus"></i></button>
+        <button class="primary" data-act="add" title="Add furniture">
+          <i data-i="Plus"></i><span>Add furniture</span>
+        </button>
+      </div>
+      <div id="walkpad" hidden></div>
+      <div id="hint"></div>
+      <button class="float" id="exit" data-act="present" hidden>
+        <i data-i="Minimize"></i>Exit presentation
+      </button>
+      <div id="toast" role="status" hidden></div>
+    </main>
+    <dialog><div id="dialog"></div></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

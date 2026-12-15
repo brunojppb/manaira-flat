@@ -1,0 +1,700 @@
+import './style.css'
+import {
+  createElement,
+  Layers,
+  SlidersHorizontal,
+  Sun,
+  Moon,
+  Maximize,
+  Minimize,
+  Camera,
+  Info,
+  ChevronRight,
+  ChevronLeft,
+  Plus,
+  Minus,
+  Undo2,
+  Redo2,
+  RotateCcw,
+  RotateCw,
+  Scan,
+  X,
+  Copy,
+  Trash2,
+  ArrowRightLeft,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide'
+import { Viewer } from './viewer.js'
+import { catalog, presets, rooms, center, item, survey } from './plan.js'
+
+const $ = (s) => document.querySelector(s)
+const icons = {
+  Layers,
+  SlidersHorizontal,
+  Sun,
+  Moon,
+  Maximize,
+  Minimize,
+  Camera,
+  Info,
+  ChevronRight,
+  ChevronLeft,
+  Plus,
+  Minus,
+  Undo2,
+  Redo2,
+  RotateCcw,
+  RotateCw,
+  Scan,
+  X,
+  Copy,
+  Trash2,
+  ArrowRightLeft,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+}
+const icon = (k) => createElement(icons[k]).outerHTML
+const button = (act, label, ico = '', title = '', cls = '') =>
+  '<button data-act="' +
+  act +
+  '" class="' +
+  cls +
+  '" title="' +
+  (title || label) +
+  '">' +
+  (ico ? icon(ico) : '') +
+  label +
+  '</button>'
+const title = (text, close = 'close') =>
+  '<div class="title"><h2>' + text + '</h2>' + button(close, '', 'X', 'Close') + '</div>'
+const rule = '<hr class="rule">'
+const clean = (s) => s.replace(/[<>&"']/g, '')
+const modes = ['3D view', 'Plan', 'Seated', 'Webcam', 'Third person', 'First person']
+const hints = [
+  'Drag to orbit · Scroll to zoom · Select furniture to edit',
+  'Select a room to focus · Drag furniture to move',
+  'Seated view · 120 cm eye height · Drag to look',
+  'Simulated webcam · Click to toggle silhouette',
+  'WASD to move · Drag to look · Click to walk · Esc to return',
+]
+const left = $('#left'),
+  right = $('#right'),
+  popup = $('#rooms'),
+  canvas = $('#viewport'),
+  modal = $('dialog')
+const storage = 'manaira-studio-1.1'
+let state = { layouts: presets(), active: 0 }
+try {
+  const s = JSON.parse(localStorage.getItem(storage))
+  if (s?.layouts?.[s.active]) state = s
+} catch {}
+let panel = '',
+  selected = -1,
+  presenting = false,
+  category = 'All',
+  timer,
+  showSilhouette = true
+const undo = [],
+  redo = [],
+  thumbs = {}
+const layout = () => state.layouts[state.active]
+const obj = () => layout().items[selected]
+function toast(message) {
+  clearTimeout(timer)
+  $('#toast').textContent = message
+  $('#toast').hidden = false
+  timer = setTimeout(() => ($('#toast').hidden = true), 2400)
+}
+function save() {
+  try {
+    localStorage.setItem(storage, JSON.stringify(state))
+  } catch {
+    toast('Storage unavailable. Changes are temporary.')
+  }
+  $('[data-act=undo]').disabled = !undo.length
+  $('[data-act=redo]').disabled = !redo.length
+  if (!left.hidden) layouts()
+}
+function startEdit() {
+  undo.push(structuredClone(state))
+  if (undo.length > 65) undo.shift()
+  redo.length = 0
+}
+function history(back) {
+  const [from, to] = back ? [undo, redo] : [redo, undo]
+  if (!from.length) return
+  to.push(state)
+  state = from.pop()
+  viewer.load(layout())
+  close()
+  save()
+}
+for (const i of document.querySelectorAll('[data-i]')) i.outerHTML = icon(i.dataset.i)
+document.querySelectorAll('button[title]').forEach((b) => b.setAttribute('aria-label', b.title))
+$('nav').innerHTML = modes.map((m, i) => button('mode:' + i, m)).join('')
+$('#walkpad').innerHTML = ['Up', 'Left', 'Down', 'Right']
+  .map((a) => button('walk', '', 'Arrow' + a, a))
+  .join('')
+for (const b of $('#walkpad').children) {
+  const key = 'arrow' + b.title.toLowerCase()
+  b.onpointerdown = (e) => {
+    e.preventDefault()
+    b.setPointerCapture(e.pointerId)
+    viewer.keys.add(key)
+  }
+  b.onpointerup = b.onpointercancel = () => viewer.keys.delete(key)
+}
+function labels(list) {
+  $('#labels').innerHTML = list
+    .filter(([x, z, r]) => !viewer.room || viewer.room === r.i)
+    .map(
+      ([x, y, r]) =>
+        '<button data-act="room:' +
+        r.i +
+        '" style="left:' +
+        x +
+        'px;top:' +
+        y +
+        'px">' +
+        r.name +
+        '</button>',
+    )
+    .join('')
+}
+function silhouette() {
+  showSilhouette = !showSilhouette
+  $('.silhouette').hidden = !showSilhouette || viewer.mode !== 3
+}
+const viewer = new Viewer(canvas, {
+  save,
+  startEdit,
+  pick,
+  silhouette,
+  labels,
+  presenting: () => presenting,
+  insets: () => [left.hidden ? 0 : left.offsetWidth + 20, right.hidden ? 0 : right.offsetWidth + 20],
+})
+viewer.load(layout())
+function changeView(m, r = viewer.room) {
+  close()
+  hideLeft()
+  viewer.setMode(m, r)
+  document.body.classList.toggle('inside', m > 1)
+  document.body.classList.toggle('plan', m === 1)
+  $('nav')
+    .querySelectorAll('button')
+    .forEach((b, i) => b.setAttribute('aria-pressed', String(m === i)))
+  $('[data-act=rooms]').textContent = rooms[r].name
+  $('#toolbar').hidden = m > 1
+  for (const a of ['ccw', 'cw']) $('[data-act=' + a + ']').disabled = m === 1
+  $('#walkpad').hidden = m < 4
+  $('.silhouette').hidden = m !== 3 || !showSilhouette
+  $('#hint').textContent = matchMedia('(pointer:coarse)').matches
+    ? m < 2
+      ? 'Drag to explore · Pinch to zoom · Tap furniture to edit'
+      : m >= 4
+        ? 'Use arrows to move · Drag to look · Tap to walk'
+        : hints[m]
+    : hints[Math.min(m, 4)]
+}
+function hideLeft() {
+  left.hidden = true
+  $('[data-act=layouts]').hidden = false
+  viewer.pending = true
+}
+function close() {
+  selected = -1
+  viewer.select(-1)
+  panel = ''
+  right.hidden = true
+  $('[data-act=details]').hidden = false
+  viewer.pending = true
+}
+function show(name, html) {
+  if (innerWidth < 835) hideLeft()
+  panel = name
+  right.hidden = false
+  $('[data-act=details]').hidden = true
+  right.innerHTML = html
+  right.scrollTop = 0
+  viewer.pending = true
+}
+function mini(l) {
+  const rects = l.items
+    .map((o) => {
+      const [, w, d] = catalog[o.kind]
+      return (
+        '<rect x="' +
+        -w / 2 +
+        '" y="' +
+        -d / 2 +
+        '" width="' +
+        w +
+        '" height="' +
+        d +
+        '" transform="translate(' +
+        o.x +
+        ' ' +
+        o.z +
+        ') rotate(' +
+        (-o.rotation * 180) / Math.PI +
+        ')" fill="' +
+        o.color +
+        '" stroke="#836347" stroke-width=".055"/>'
+      )
+    })
+    .join('')
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7.3 -3.8 10.6 9.4"><polygon points="' +
+    survey.floor.join(' ') +
+    '" fill="#efdbbc" stroke="#574837" stroke-width=".23"/>' +
+    rects +
+    '</svg>'
+  return '<img alt="" src="data:image/svg+xml,' + encodeURIComponent(svg) + '">'
+}
+function layouts() {
+  if (innerWidth < 835) close()
+  left.hidden = false
+  $('[data-act=layouts]').hidden = true
+  left.innerHTML =
+    title('Layouts', 'hideLeft') +
+    rule +
+    '<div class="layouts">' +
+    state.layouts
+      .map((l, i) =>
+        button(
+          'layout:' + i,
+          mini(l) + '<div>' + clean(l.name) + '<small>' + l.description + '</small></div>',
+          '',
+          clean(l.name),
+          i === state.active ? 'chosen' : '',
+        ),
+      )
+      .join('') +
+    '</div>' +
+    rule +
+    button('copy', 'Save a copy', 'Copy', '', 'outline') +
+    (state.active >= 3
+      ? button('removeLayout', 'Delete layout', 'Trash2')
+      : button('restore', 'Restore original', 'RotateCcw'))
+  viewer.pending = true
+}
+function details() {
+  const l = layout()
+  show(
+    'details',
+    title('Flat details') +
+      '<small>' +
+      clean(l.name) +
+      '</small>' +
+      rule +
+      '<div class="row">Slab area<strong>75.3 m²</strong></div><div class="row"><p>Wall height</p><strong>2.48 m</strong></div>' +
+      '<div class="row">Kitchen<strong>' +
+      (l.open ? 'Open concept' : 'Existing wall') +
+      '</strong></div>' +
+      rule +
+      button('objects', 'All objects (' + l.items.length + ')', 'Layers', '', 'outline') +
+      '<h3>Explore rooms</h3><div class="list">' +
+      rooms
+        .map((r) => button('room:' + r.i, r.name, '', '', viewer.room === r.i ? 'chosen' : ''))
+        .join('') +
+      '</div>',
+  )
+}
+function objects() {
+  show(
+    'objects',
+    title('All objects') +
+      rule +
+      '<div class="list">' +
+      layout()
+        .items.map((o, i) =>
+          button(
+            'pick:' + i,
+            catalog[o.kind][0] +
+              '<small>' +
+              Math.round(catalog[o.kind][1] * o.scale * 100) +
+              ' cm</small>',
+            '',
+            'Select ' + catalog[o.kind][0],
+          ),
+        )
+        .join('') +
+      '</div>',
+  )
+}
+const colors = [
+  '#aca15a',
+  '#713d2b',
+  '#e4bb87',
+  '#b67b4b',
+  '#784330',
+  '#f3ede0',
+  '#ddc6a7',
+  '#302e2b',
+  '#83997b',
+  '#6285a0',
+  '#2b4654',
+  '#ae4f36',
+]
+function pick(i) {
+  if (i < 0) {
+    close()
+    return
+  }
+  if (viewer.mode > 1 || (!viewer.objects[i].visible && panel === 'objects')) changeView(0, 0)
+  selected = i
+  viewer.select(i)
+  const o = obj(),
+    [name, w, d] = catalog[o.kind]
+  const swatches = colors.includes(o.color) ? colors : [o.color, ...colors.slice(1)]
+  show(
+    'edit',
+    title(name) +
+      '<small id="size"></small>' +
+      rule +
+      '<div class="line">' +
+      button('replace', 'Replace', 'ArrowRightLeft') +
+      button('duplicate', '', 'Copy', 'Duplicate') +
+      button('remove', '', 'Trash2', 'Delete') +
+      '</div>' +
+      '<h3>Finish</h3><div class="swatches">' +
+      swatches
+        .map(
+          (c) =>
+            '<button title="' +
+            c +
+            '" aria-label="Finish ' +
+            c +
+            '" class="' +
+            (c === o.color ? 'active' : '') +
+            '" data-act="color:' +
+            c +
+            '" style="background:' +
+            c +
+            '"></button>',
+        )
+        .join('') +
+      '</div>' +
+      '<div class="row"><h3>Scale</h3><strong id="pct"></strong></div><input type="range" aria-label="Scale" min="50" max="150" value="' +
+      Math.round(o.scale * 100) +
+      '">' +
+      '<h3>Rotate</h3><div class="line">' +
+      button('rotate:-1', '45°', 'RotateCcw', 'Rotate left') +
+      button('rotate:1', '45°', 'RotateCw', 'Rotate right') +
+      '</div>' +
+      rule +
+      button('objects', 'All objects', 'Layers', '', 'outline'),
+  )
+  const size = () => {
+    $('#size').textContent =
+      [w * o.scale, d * o.scale, viewer.outline.box.max.y].map((n) => Math.round(n * 100)).join(' × ') +
+      ' cm · W × D × H'
+    $('#pct').textContent = Math.round(o.scale * 100) + '%'
+  }
+  size()
+  let started = false
+  const range = right.querySelector('input')
+  range.oninput = () => {
+    if (!started) {
+      startEdit()
+      started = true
+    }
+    o.scale = Number(range.value) / 100
+    viewer.refresh(i)
+    size()
+  }
+  range.onchange = () => {
+    started = false
+    save()
+  }
+}
+function library(replace = false) {
+  const list = Object.entries(catalog)
+  const cats = ['All', ...new Set(list.map(([, v]) => v[3]))]
+  show(
+    replace ? 'replace' : 'library',
+    title(replace ? 'Replace furniture' : 'Furniture & art') +
+      rule +
+      '<select aria-label="Category">' +
+      cats.map((c) => '<option ' + (c === category ? 'selected' : '') + '>' + c + '</option>').join('') +
+      '</select><div id="library"></div>',
+  )
+  const lib = $('#library')
+  const render = () => {
+    lib.innerHTML = list
+      .filter(([, v]) => category === 'All' || category === v[3])
+      .map(([k, v]) => button('insert:' + k, '<img alt="" data-kind="' + k + '">' + v[0], '', v[0]))
+      .join('')
+    const queue = [...lib.querySelectorAll('img')]
+    function next() {
+      const img = queue.shift()
+      if (!img?.isConnected) return
+      const k = img.dataset.kind
+      img.src = thumbs[k] ??= viewer.thumbnail(k)
+      if (queue.length) requestAnimationFrame(next)
+    }
+    next()
+  }
+  right.querySelector('select').onchange = (e) => {
+    category = e.target.value
+    render()
+  }
+  render()
+}
+function insert(kind, duplicate = false) {
+  startEdit()
+  const list = layout().items
+  let i = list.length
+  if (duplicate) list.push({ ...obj(), x: obj().x + 0.28, z: obj().z + 0.25 })
+  else if (panel === 'replace') {
+    i = selected
+    list[i] = { ...item(kind, obj().x, obj().z), rotation: obj().rotation }
+  } else {
+    const [x, z] = viewer.room ? center(rooms[viewer.room].bounds) : [-3.87, 1.53]
+    list.push(item(kind, x, z))
+  }
+  viewer.load(layout())
+  pick(i)
+  save()
+}
+function dialog(heading, body, accept, fn) {
+  $('#dialog').innerHTML =
+    title(heading, 'dismiss') +
+    body +
+    (accept ? '<button class="primary" id="accept">' + accept + '</button>' : '')
+  modal.showModal()
+  modal.querySelector('input')?.select()
+  if (fn)
+    $('#accept').onclick = () => {
+      modal.close()
+      fn()
+    }
+}
+function download() {
+  viewer.updateCamera()
+  viewer.renderer.render(viewer.scene, viewer.camera)
+  const c = document.createElement('canvas')
+  c.width = canvas.width
+  c.height = canvas.height
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#faf9f6'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.drawImage(canvas, 0, 0)
+  const a = document.createElement('a')
+  a.download = 'Manaira - ' + layout().name + ' - ' + modes[viewer.mode] + '.png'
+  a.href = c.toDataURL()
+  a.click()
+}
+function roomMenu(open) {
+  popup.hidden = !open
+  $('[data-act=rooms]').setAttribute('aria-expanded', String(open))
+  if (open)
+    popup.innerHTML = rooms
+      .map((r) => button('room:' + r.i, r.name, r.i === viewer.room ? 'Check' : ''))
+      .join('')
+}
+function action(name, value) {
+  const n = Number(value),
+    m = viewer.mode,
+    r = viewer.room
+  if (name !== 'rooms') roomMenu(false)
+  switch (name) {
+    case 'mode':
+      changeView(n)
+      break
+    case 'room':
+      changeView(m, n)
+      break
+    case 'next':
+    case 'prev':
+      changeView(m, (r + (name === 'next' ? 1 : -1) + rooms.length) % rooms.length)
+      break
+    case 'rooms':
+      roomMenu(popup.hidden)
+      break
+    case 'layouts':
+      layouts()
+      break
+    case 'hideLeft':
+      hideLeft()
+      break
+    case 'layout':
+      state.active = n
+      viewer.load(layout())
+      close()
+      save()
+      if (m >= 4 && !viewer.allowed(viewer.person.x, viewer.person.z)) viewer.reset()
+      if (innerWidth < 835) hideLeft()
+      break
+    case 'copy':
+      dialog(
+        'Save a copy',
+        '<input aria-label="Layout name" maxlength="32" value="' + clean(layout().name) + ' copy">',
+        'Save layout',
+        () => {
+          startEdit()
+          const l = structuredClone(layout())
+          l.name = clean(modal.querySelector('input').value).trim() || 'My layout'
+          l.description = 'Saved on this device'
+          state.active = state.layouts.push(l) - 1
+          viewer.load(l)
+          close()
+          save()
+          toast('Layout saved')
+        },
+      )
+      break
+    case 'removeLayout':
+    case 'restore': {
+      const remove = name === 'removeLayout'
+      dialog(
+        remove ? 'Delete this layout?' : 'Restore original layout?',
+        '<p>' +
+          clean(layout().name) +
+          (remove
+            ? ' will be removed from this browser.'
+            : ' will return to its starting furniture and finishes.') +
+          '</p>',
+        remove ? 'Delete' : 'Restore',
+        () => {
+          startEdit()
+          if (remove) {
+            state.layouts.splice(state.active, 1)
+            state.active = 0
+          } else state.layouts[state.active] = presets()[state.active]
+          viewer.load(layout())
+          close()
+          save()
+        },
+      )
+      break
+    }
+    case 'details':
+      details()
+      break
+    case 'objects':
+      objects()
+      break
+    case 'close':
+      close()
+      break
+    case 'add':
+      close()
+      category = 'All'
+      library()
+      break
+    case 'replace':
+      category = 'All'
+      library(true)
+      break
+    case 'insert':
+      insert(value)
+      break
+    case 'duplicate':
+      insert(obj().kind, true)
+      break
+    case 'remove':
+      if (obj()) {
+        startEdit()
+        layout().items.splice(selected, 1)
+        viewer.load(layout())
+        close()
+        save()
+      }
+      break
+    case 'pick':
+      pick(n)
+      break
+    case 'rotate':
+    case 'color':
+      startEdit()
+      if (name === 'rotate') obj().rotation += (n * Math.PI) / 4
+      else obj().color = value
+      viewer.refresh(selected, true)
+      pick(selected)
+      save()
+      break
+    case 'ccw':
+    case 'cw':
+      viewer.yaw += ((name === 'cw' ? 1 : -1) * Math.PI) / 4
+      viewer.pending = true
+      break
+    case 'reset':
+      viewer.reset()
+      break
+    case 'plus':
+    case 'minus':
+      viewer.adjustZoom(name === 'plus' ? 1.18 : 1 / 1.18)
+      break
+    case 'undo':
+    case 'redo':
+      history(name === 'undo')
+      break
+    case 'light':
+      viewer.evening = !viewer.evening
+      viewer.pending = true
+      document.body.classList.toggle('evening', viewer.evening)
+      $('[data-act=light]').innerHTML = icon(viewer.evening ? 'Moon' : 'Sun')
+      break
+    case 'photo':
+      download()
+      break
+    case 'present':
+      close()
+      hideLeft()
+      presenting = !presenting
+      document.body.classList.toggle('present', presenting)
+      $('#exit').hidden = !presenting
+      break
+    case 'dismiss':
+      modal.close()
+      break
+    case 'help':
+      dialog(
+        'Exploring Apt Manaíra',
+        '<h3>3D view and plan</h3><p>Drag empty space to orbit. Shift-drag or right-drag to pan. Scroll or pinch to zoom. Choose a room above to focus on it.</p><h3>Walk through</h3><p>Choose First person or Third person. Drag to look, then use WASD, arrow keys or tap a clear spot on the floor. Press Esc to return.</p><h3>Try a remodel</h3><p>Open Layouts to compare the existing wall with two open kitchen ideas. Drag furniture to move it. Select a piece to change its finish or size. This browser saves edits automatically.</p>' +
+          rule +
+          '<p>The IFC supplies the slab area, walls and openings. Furniture, finishes, the balcony and the partition between the kitchen and bathroom are approximations. The kitchen opening is a design study.</p>',
+      )
+      break
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]')
+  if (b) action(...b.dataset.act.split(':'))
+  else if (!popup.contains(e.target)) roomMenu(false)
+})
+document.addEventListener('keydown', (e) => {
+  if (modal.open) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') $('#accept').click()
+    return
+  }
+  const k = e.key.toLowerCase()
+  if (k === 'escape') {
+    if (presenting) action('present')
+    else if (!popup.hidden) roomMenu(false)
+    else if (panel) close()
+    else if (!left.hidden) hideLeft()
+    else changeView(0, viewer.mode ? viewer.room : 0)
+  } else if ((e.ctrlKey || e.metaKey) && k === 'z') {
+    e.preventDefault()
+    history(!e.shiftKey)
+  } else if (['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  else if (
+    viewer.mode >= 4 &&
+    ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)
+  ) {
+    e.preventDefault()
+    viewer.keys.add(k)
+  } else if (k === 'delete' || k === 'backspace') action('remove')
+})
+changeView(0)
+save()

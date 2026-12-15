@@ -1,0 +1,27 @@
+[tools]
+node = "26.13.1"
+
+[tasks.setup]
+description = "Install the locked npm dependencies"
+run = "npm ci"
+
+[tasks.dev]
+description = "Start the local Vite server"
+run = "npm run dev"
+
+[tasks.test]
+description = "Check the survey and walking routes"
+run = "npm test"
+
+[tasks.build]
+description = "Build the static site and standalone Manaira.html"
+run = "npm run build"
+
+[tasks.preview]
+description = "Serve the last production build"
+run = "npm run preview"
+
+[tasks.survey]
+description = "Print survey JSON from the original Manaíra IFC export"
+tools = { python = "3.14.2" }
+run = "python3 tools/survey.py"

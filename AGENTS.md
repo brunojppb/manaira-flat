@@ -1,0 +1,65 @@
+# Working on Manaíra Flat
+
+This is a local 3D apartment editor. Keep the surveyed shell, proposed remodeling work and user edits separate. See the [README](README.md) for the tour and [prompt cookbook](docs/prompts.md) for example requests.
+
+## Run and check
+
+- From a new checkout, run `mise install`, `mise run setup`, then `mise run dev`. The [mise configuration](mise.toml) pins Node and provides npm tasks. No API keys are required.
+- Run `mise run test` and `mise run build` after code changes. The equivalent commands are `npm test` and `npm run build`.
+- Use `mise run preview` to check the built site. Also check `dist/Manaira.html` when changing asset paths, bundling or dependencies. Keep both builds usable without remote fonts, textures or services.
+- Keep private footage, IFC and USDZ files, local settings, dependencies and generated builds out of Git. The repository is public. Use rendered app screenshots in `previews/`.
+- Use the GitHub CLI (`gh`) for GitHub access. Include full URLs when referencing issues or pull requests.
+
+## Architecture
+
+The browser loads [index.html](index.html) and [src/main.js](src/main.js) through Vite. The app uses ES modules, the DOM and Three.js. There is no framework or backend. Keep layout data serializable and independent of WebGL.
+
+| File | Responsibility |
+| --- | --- |
+| [src/survey.json](src/survey.json) | Generated floor polygon, wall axes, openings, slab area and height. Treat this as the original measurement record. |
+| [src/plan.js](src/plan.js) | Room bounds and viewpoints, wall adjustments, furniture catalog, presets, rotated footprints, collision checks and routes. This module runs in Node tests without a DOM. |
+| [src/building.js](src/building.js) | Constructs the slab, ceiling, walls, windows, doors, balcony and fixed kitchen details. Selects full or cutaway walls by view and orbit angle. |
+| [src/materials.js](src/materials.js) | Generates canvas textures, caches geometries and materials, and provides primitive helpers. Avoid mutating a cached material for just one object. |
+| [src/furniture.js](src/furniture.js) | Builds each piece in local coordinates. The scene and catalog thumbnails share this factory. |
+| [src/viewer.js](src/viewer.js) | Owns the renderer, cameras, room clipping, lights, object picking, drag gestures, walking, avatar, selection outline and thumbnail rendering. |
+| [src/main.js](src/main.js) | Handles `data-act` events, panels, active layout, selection, history, persistence and PNG export. |
+| [src/style.css](src/style.css) | Defines the UI theme, responsive panels and touch controls. [public/logo.svg](public/logo.svg) is the brand mark and favicon. |
+| [tools/portable.js](tools/portable.js) | Inlines the built JS module, stylesheet, logo and font. It assumes one module and one stylesheet. Recheck that assumption before splitting bundles. |
+
+### Edit lifecycle
+
+1. `presets()` supplies the initial layouts. The browser restores `{ layouts, active }` from localStorage under `manaira-studio-1.1` when present. The viewer holds a reference to the active layout.
+2. Call `startEdit()` once before a change, including the start of a continuous drag or slider gesture. Mutate the plain item data. Call `save()` when the edit finishes.
+3. Use `viewer.refresh(index)` for transforms, `viewer.refresh(index, true)` for a changed finish, and `viewer.load(layout())` for structural changes such as adding or removing items. Selection uses array indices. Reconcile it after a reload.
+4. The animation loop draws when `pending` is set. Mark the scene dirty if a new control changes rendering directly. Keep runtime Three.js objects out of history and storage.
+
+Entering a preset name in a prompt targets the shipped defaults. A saved browser copy can mask a change to those defaults. Verify new presets in an isolated browser profile. Preserve user layouts and migrate old data when changing the schema. The first three layouts currently support restore, while copies support deletion. If adding a fourth preset, update the index check in `layouts()` and the restore logic, and account for saved copies at index 3.
+
+## Common changes
+
+### Change a color
+
+- **Interface** — Start with `--accent` in [src/style.css](src/style.css), currently `#b4235a`. Hover, soft selection and focus colors derive from it. Pair filled buttons with white `--on-accent` labels and icons. Use `--ink` on pale controls. Check at least 4.5∶1 contrast for normal text on all button fills. The viewer reads the accent for the selection box on startup. Update the SVG stroke separately if the brand color changes.
+- **One layout** — Pass the color to the appropriate `item()` in `furnished(style)`. Light boho uses `boho`, Terracotta uses `clay`, and Existing flat uses `current`.
+- **New pieces** — Set the default in `catalog`. An explicit color in a preset overrides that default. The editor swatches live in `colors` in [src/main.js](src/main.js).
+- **Material** — Look for `cloth(c)`, `wood(c)` or fixed details in [src/furniture.js](src/furniture.js). A global texture change affects every piece using that texture.
+
+### Add a catalog object
+
+1. Give it a stable key in `catalog`. Each tuple holds the label, width in metres, depth in metres, category and default hex finish. Height comes from the mesh. Categories and thumbnail entries are derived from the catalog.
+2. Add a matching case in `furniture(o, preview)`. Build into `g` around the origin with the base at Y = 0. For boxes, `B(x, y, z, width, height, depth, material, radius)` uses center coordinates. Keep the footprint consistent with the catalog and make the main surface respond to `c`.
+3. Add an `item(kind, x, z, degrees, color)` in `furnished()` only if the requested layout should include it by default. The helper converts degrees to radians. Stored rotations and camera yaw are radians. Uniform scale starts at 1.
+4. Review `navigable()` for body and camera clearance. New items block both by default. Verify that low furniture, wall art and rugs behave appropriately.
+5. Test adding, dragging, rotating, scaling, recoloring, duplicating, replacing, undoing and reloading. Check the thumbnail, plan footprint, room view and walking path.
+
+### Change geometry or viewpoints
+
+- Use metres. IFC X maps to world X and IFC Y maps to negative Z. World Y points up. Room bounds are `[minX, minZ, maxX, maxZ]` and spots are `[x, z, yaw]`. Keep the first room as Whole flat.
+- `wallsFor(open)` applies the kitchen proposal to wall 191 and adds an inferred bathroom partition. Keep the scanned window and original opening available. Update the fixed counter geometry and navigation obstacle together if changing the pass-through.
+- [tools/survey.py](tools/survey.py) recognizes this specific magicplan export. To compare a local original, run `mise run survey -- "/path/to/Apt Manaíra.ifc" > /tmp/manaira-survey.json` and `diff -u src/survey.json /tmp/manaira-survey.json`. New entity IDs, axes or placements require reviewing the extractor and wall-specific code.
+
+## Verification
+
+[The tests](test/plan.test.js) check geometry, reachability and click-to-walk paths for all shipped layouts. Add focused cases for new navigation rules. They cannot detect lighting, clipping, mobile overlap or broken thumbnails.
+
+For visual changes, use Playwright MCP with a fresh profile. Check desktop and narrow screens, inspect the console and close with `browser_close`. For documentation screenshots use 1440 × 960, daytime lighting and the Light boho preset. Capture the initial view, then **Layouts** plus **Add furniture**, then **First person**. Move the pointer off controls and let thumbnails load before capture.

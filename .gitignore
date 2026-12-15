@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.playwright-mcp/
+.DS_Store
+
+# Local environment and private survey material
+.env
+.env.*
+mise.local.toml
+*.ifc
+*.usdz
+*.[mM][pP]4
+__pycache__/

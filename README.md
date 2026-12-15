@@ -1,0 +1,100 @@
+<p align="center">
+  <img src="public/logo.svg" width="54" alt="">
+</p>
+<h1 align="center">Manaíra Flat</h1>
+<p align="center">
+  Walk through a three-bedroom apartment, rearrange the furniture, and compare two kitchen remodels.
+</p>
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#take-a-tour">Take a tour</a> &nbsp;·&nbsp;
+  <a href="docs/prompts.md">Prompt cookbook</a> &nbsp;·&nbsp;
+  <a href="AGENTS.md">Architecture</a>
+</p>
+
+![Light boho in the 3D editor, with the layout picker on the left and the furniture catalog on the right](previews/editor.png)
+
+**What changes if we open the kitchen wall and keep the window?** Start in **Light boho**, switch to **First person**, then choose **Existing flat** in Layouts. From the same spot, compare the view across the dining table and the path into the kitchen.
+
+| The whole flat | The dining nook |
+| :---: | :---: |
+| [![A cutaway view of the furnished flat and balcony](previews/overview.png)](previews/overview.png) | [![View across the cane chairs toward the banquette, plant shelf and preserved kitchen window](previews/dining.png)](previews/dining.png) |
+| Orbit the model or focus on one room. | Check the sightline at standing height. |
+
+## Quick start
+
+You need a browser with WebGL 2. The app runs locally with Three.js and Vite. There is no account, server database, or external asset service.
+
+### Install the tools
+
+On macOS with [Homebrew](https://brew.sh/), run the following once. Skip any tools you already have.
+
+```sh
+brew install git gh mise
+gh auth login
+```
+
+On other systems, install [Git](https://git-scm.com/downloads), [GitHub CLI](https://cli.github.com/) and [mise](https://mise.jdx.dev/getting-started.html), then run `gh auth login`. GitHub CLI is only used here to fetch the project. If you already have a checkout, start inside it with `mise install`.
+
+```sh
+gh repo clone brunojppb/manaira-flat
+cd manaira-flat
+mise install
+mise run setup
+mise run dev
+```
+
+Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173). If mise asks for trust, review [mise.toml](mise.toml) and run `mise trust` in this directory.
+
+Mise selects Node.js 26.13.1 with npm. Setup runs `npm ci` against the lockfile. The optional survey task installs Python 3.14.2 on demand. The app already includes the processed floor plan.
+
+<details>
+<summary>Already using Node.js without mise?</summary>
+
+Use the Node version pinned in [mise.toml](mise.toml). Run `npm ci` and `npm run dev`. The other commands below also accept their npm equivalents.
+
+</details>
+
+## Take a tour
+
+| View | How to use it |
+| --- | --- |
+| **3D view** | Drag empty space to orbit, Shift-drag to pan, and scroll or pinch to zoom. Use the fit button to recenter. |
+| **Plan** | Pick a room label to isolate it. Choose **Whole flat** to return. |
+| **First person** | Drag to look. Use WASD, arrow keys, touch controls, or tap a clear floor spot to walk there. |
+| **Third person** | Follow a figure through the rooms and see how much space the furniture leaves. |
+| **Seated** | Check the view from a 1.2 m eye height. |
+| **Webcam** | Preview the reverse angle and click to toggle a silhouette. This is a simulation and never accesses the camera. |
+
+Use the sun icon to change the lighting, the camera to download a PNG, and **Present** to hide the controls. Press **Esc** to return.
+
+### Try a design
+
+1. In **Layouts**, choose **Existing flat**, **Light boho**, or **Terracotta**. Use **Save a copy** to name a variation.
+2. Drag an object to move it. Select it to change the finish, scale, or angle. Select a rug first so you can drag it in 3D.
+3. Use **Add furniture** to browse the catalog. **Details → All objects** also lists pieces hidden by cutaway walls.
+4. Walk from the living room into the kitchen. Free placement allows overlaps, so check the doorways from both sides.
+
+Edits stay in this browser at this address. Undo and redo last for the current session. A copied HTML file includes the starting designs. It does not carry saved edits to another device.
+
+### Ask a coding agent for a change
+
+> In Light boho, change the banquette upholstery to sage green #9BAC91. Keep the wood, chair frames, kitchen window and other layouts unchanged. Show the result from the dining nook in First person.
+
+The [prompt cookbook](docs/prompts.md) covers new furniture, UI colors, materials, camera positions and layout variations. [AGENTS.md](AGENTS.md) maps each kind of change to the source files and checks.
+
+## Build and verify
+
+| Mise | npm | Result |
+| --- | --- | --- |
+| `mise run test` | `npm test` | Checks survey geometry, room access and walking routes across all presets. |
+| `mise run build` | `npm run build` | Creates the static site in `dist/` and a single offline file at `dist/Manaira.html`. |
+| `mise run preview` | `npm run preview` | Serves the most recent production build locally. |
+
+**To share an offline walkthrough**, build once and open `dist/Manaira.html` in a WebGL 2 browser. The file includes the code, fonts, textures and model.
+
+## Where the measurements come from
+
+The magicplan IFC4 export gives a **75.34 m² slab footprint** including walls, approximately **2.48 m** wall height, 24 wall axes, eight doors, seven windows and one kitchen opening. Both remodels widen the opening to 3.64 m. The viewer straightens the wall axes and joins small gaps.
+
+The balcony and a missing kitchen-to-bathroom partition are estimates based on the walkthroughs. The furniture, finishes, camera positions and outside scenery are illustrative. Verify dimensions and construction feasibility on site. The repository contains the [derived survey](src/survey.json) and rendered previews. The raw scans and personal footage stay outside the repository.
