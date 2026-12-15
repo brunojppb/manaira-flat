@@ -3,7 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#fcfbf8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdfcf9" />
+    <script>
+      // Resolve the theme before loading the 3D bundle, including in the offline file.
+      {
+        const root = document.documentElement
+        try {
+          const saved = localStorage.getItem('manaira-theme')
+          if (saved === 'dark' || saved === 'light') root.dataset.preference = saved
+        } catch {}
+        const dark = matchMedia('(prefers-color-scheme: dark)').matches
+        root.dataset.theme = root.dataset.preference || (dark ? 'dark' : 'light')
+        root.style.colorScheme = root.dataset.theme
+      }
+    </script>
     <title>Apt Manaíra · Flat studio</title>
     <link rel="icon" href="/logo.svg" />
   </head>
@@ -19,7 +33,14 @@
       <nav aria-label="Camera views"></nav>
       <div class="actions">
         <button data-act="help" title="Controls and shortcuts"><i data-i="Info"></i></button>
-        <button data-act="light" title="Change lighting"><i data-i="Sun"></i></button>
+        <button data-act="light" title="Apartment lighting" aria-pressed="false"><i data-i="Sun"></i></button>
+        <button id="appearance" popovertarget="themes" title="Appearance"><i data-i="Contrast"></i></button>
+        <div id="themes" class="float" popover role="group" aria-label="Appearance">
+          <h3>Appearance</h3>
+          <button data-theme-choice="system"><i data-i="Monitor"></i>System<i data-i="Check"></i></button>
+          <button data-theme-choice="light"><i data-i="Sun"></i>Light<i data-i="Check"></i></button>
+          <button data-theme-choice="dark"><i data-i="Moon"></i>Dark<i data-i="Check"></i></button>
+        </div>
         <button data-act="photo" title="Download image"><i data-i="Camera"></i></button>
         <button data-act="present" class="primary" title="Present">
           <i data-i="Maximize"></i><span>Present</span>

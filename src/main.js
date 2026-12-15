@@ -3,6 +3,8 @@ import {
   createElement,
   Layers,
   SlidersHorizontal,
+  Contrast,
+  Monitor,
   Sun,
   Moon,
   Maximize,
@@ -35,6 +37,8 @@ const $ = (s) => document.querySelector(s)
 const icons = {
   Layers,
   SlidersHorizontal,
+  Contrast,
+  Monitor,
   Sun,
   Moon,
   Maximize,
@@ -138,6 +142,39 @@ function history(back) {
 }
 for (const i of document.querySelectorAll('[data-i]')) i.outerHTML = icon(i.dataset.i)
 document.querySelectorAll('button[title]').forEach((b) => b.setAttribute('aria-label', b.title))
+const root = document.documentElement
+const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+const themes = $('#themes')
+
+function applyTheme(preference) {
+  root.dataset.preference = preference
+  const system = systemTheme.matches ? 'dark' : 'light'
+  root.dataset.theme = preference === 'system' ? system : preference
+  root.style.colorScheme = root.dataset.theme
+  $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim()
+  for (const choice of themes.querySelectorAll('button')) {
+    choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === preference))
+  }
+}
+applyTheme(root.dataset.preference || 'system')
+systemTheme.addEventListener('change', () => {
+  if (root.dataset.preference === 'system') applyTheme('system')
+})
+themes.addEventListener('click', (event) => {
+  const preference = event.target.closest('button')?.dataset.themeChoice
+  if (!preference) return
+  applyTheme(preference)
+  try {
+    localStorage.setItem('manaira-theme', preference)
+  } catch {
+    toast('Appearance changed for this session')
+  }
+  themes.hidePopover()
+  $('#appearance').focus({ preventScroll: true })
+})
+themes.addEventListener('toggle', () => {
+  if (themes.matches(':popover-open')) themes.querySelector('[aria-pressed="true"]').focus()
+})
 $('nav').innerHTML = modes.map((m, i) => button('mode:' + i, m)).join('')
 $('#walkpad').innerHTML = ['Up', 'Left', 'Down', 'Right']
   .map((a) => button('walk', '', 'Arrow' + a, a))
@@ -485,7 +522,7 @@ function download() {
   c.width = canvas.width
   c.height = canvas.height
   const ctx = c.getContext('2d')
-  ctx.fillStyle = '#faf9f6'
+  ctx.fillStyle = getComputedStyle($('main')).backgroundColor
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.drawImage(canvas, 0, 0)
   const a = document.createElement('a')
@@ -643,6 +680,7 @@ function action(name, value) {
       viewer.pending = true
       document.body.classList.toggle('evening', viewer.evening)
       $('[data-act=light]').innerHTML = icon(viewer.evening ? 'Moon' : 'Sun')
+      $('[data-act=light]').setAttribute('aria-pressed', String(viewer.evening))
       break
     case 'photo':
       download()
@@ -660,7 +698,8 @@ function action(name, value) {
     case 'help':
       dialog(
         'Exploring Apt Manaíra',
-        '<h3>3D view and plan</h3><p>Drag empty space to orbit. Shift-drag or right-drag to pan. Scroll or pinch to zoom. Choose a room above to focus on it.</p><h3>Walk through</h3><p>Choose First person or Third person. Drag to look, then use WASD, arrow keys or tap a clear spot on the floor. Press Esc to return.</p><h3>Try a remodel</h3><p>Open Layouts to compare the existing wall with two open kitchen ideas. Drag furniture to move it. Select a piece to change its finish or size. This browser saves edits automatically.</p>' +
+        '<h3>Appearance</h3><p>Use the half-filled circle to choose System, Light or Dark. The sun and moon button changes the lighting inside the flat.</p>' +
+          '<h3>3D view and plan</h3><p>Drag empty space to orbit. Shift-drag or right-drag to pan. Scroll or pinch to zoom. Choose a room above to focus on it.</p><h3>Walk through</h3><p>Choose First person or Third person. Drag to look, then use WASD, arrow keys or tap a clear spot on the floor. Press Esc to return.</p><h3>Try a remodel</h3><p>Open Layouts to compare the existing wall with two open kitchen ideas. Drag furniture to move it. Select a piece to change its finish or size. This browser saves edits automatically.</p>' +
           rule +
           '<p>The IFC supplies the slab area, walls and openings. Furniture, finishes, the balcony and the partition between the kitchen and bathroom are approximations. The kitchen opening is a design study.</p>',
       )
@@ -673,6 +712,7 @@ document.addEventListener('click', (e) => {
   else if (!popup.contains(e.target)) roomMenu(false)
 })
 document.addEventListener('keydown', (e) => {
+  if (themes.matches(':popover-open')) return
   if (modal.open) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') $('#accept').click()
     return

@@ -18,8 +18,48 @@
   --accent-focus: var(--accent);
   --paper: #fdfcf9;
   --line: #e5e1da;
+  --secondary: #484848;
+  --muted: #706a63;
+  --chosen-muted: #595459;
+  --stage: #fbfbfb;
+  --evening-stage: #eae1d7;
+  --ground: #59381d40;
+  --rail: #eae9e5;
+  --field: #fffdfa;
+  --field-line: #dcd6cf;
+  --panel-line: #44341a1c;
+  --panel-shadow: 0 4px 14px #45321b0a, 0 12px 39px #37230e10, 0 1px 3px #3b24090c;
+  --button-shadow: 0 3px 8px #3920070d, 0 1px 3px #3920070a;
+  --tile: linear-gradient(140deg, #e9dfd3, #f3eee5);
+  --label: #fffdf5ed;
+  --scrim: #261b1160;
+  --scroll: #bfb6a9;
   --bar: 75px;
   --space: 22px;
+}
+:root[data-theme='dark'] {
+  --ink: #f6f2f1;
+  --secondary: #dcd6d7;
+  --muted: #bcb5b8;
+  --chosen-muted: #e5c8d2;
+  --paper: #232326;
+  --line: #3e3c41;
+  --stage: #161619;
+  --evening-stage: #191518;
+  --ground: #ac796438;
+  --rail: #161619;
+  --field: #2e2d31;
+  --field-line: #504e54;
+  --panel-line: #ffffff1c;
+  --panel-shadow: 0 12px 36px #0004, 0 2px 6px #0003;
+  --button-shadow: 0 3px 10px #0003;
+  --tile: linear-gradient(140deg, #383538, #494448);
+  --label: #242327f5;
+  --scrim: #080709a3;
+  --scroll: #646067;
+  --accent-soft: #4c2939;
+  --accent-focus: #ff93b9;
+  --accent-hover: #c42a65;
 }
 * {
   box-sizing: border-box;
@@ -60,6 +100,9 @@ header {
 .brand img {
   width: 38px;
 }
+:root[data-theme='dark'] .brand img {
+  filter: brightness(0) saturate(100%) invert(73%) sepia(24%) saturate(1274%) hue-rotate(294deg);
+}
 h1,
 h2,
 h3,
@@ -73,7 +116,7 @@ h1 {
 }
 small {
   font-size: 12px;
-  color: #746e65;
+  color: var(--muted);
   font-weight: 490;
   display: block;
   margin-top: 3px;
@@ -107,7 +150,7 @@ button {
   cursor: pointer;
   border-radius: 9px;
   min-height: 36px;
-  transition: background 0.15s;
+  transition: background-color 0.15s;
   white-space: nowrap;
 }
 button:hover:not(:disabled) {
@@ -136,13 +179,13 @@ nav {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  background: #eae9e5;
+  background: var(--rail);
   border-radius: 14px;
   padding: 4px;
 }
 nav button {
   height: 37px;
-  color: #484848;
+  color: var(--secondary);
   padding: 0 clamp(9px, 1vw, 17px);
 }
 nav [aria-pressed='true'] {
@@ -161,10 +204,42 @@ nav [aria-pressed='true'] {
   height: 40px;
   padding: 0 16px;
 }
+#themes {
+  position: fixed;
+  inset: 63px 126px auto auto;
+  width: 184px;
+  margin: 0;
+  padding: 7px;
+  color: var(--ink);
+}
+#themes h3 {
+  margin: 6px 10px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#themes button {
+  width: 100%;
+  min-height: 39px;
+  padding: 0 11px;
+  justify-content: start;
+  gap: 10px;
+}
+#themes button svg:last-child {
+  margin-left: auto;
+  visibility: hidden;
+  color: var(--accent-focus);
+}
+#themes [aria-pressed='true'] svg:last-child {
+  visibility: visible;
+}
+#themes [aria-pressed='true'],
+#appearance:has(+ :popover-open) {
+  background: var(--accent-soft);
+}
 main {
   height: calc(100dvh - var(--bar));
   position: relative;
-  background: #fbfbfb;
+  background: var(--stage);
   overflow: hidden;
 }
 #viewport {
@@ -182,7 +257,7 @@ main {
 .ground {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 54% 48% at 50% 62%, #59381d40, transparent 84%);
+  background: radial-gradient(ellipse 54% 48% at 50% 62%, var(--ground), transparent 84%);
   pointer-events: none;
 }
 .plan .ground,
@@ -190,17 +265,14 @@ main {
   display: none;
 }
 .evening main {
-  background: #eae1d7;
+  background: var(--evening-stage);
 }
 .float,
 dialog {
-  border: 1px solid #44341a1c;
+  border: 1px solid var(--panel-line);
   background: var(--paper);
   border-radius: 15px;
-  box-shadow:
-    0 4px 14px #45321b0a,
-    0 12px 39px #37230e10,
-    0 1px 3px #3b24090c;
+  box-shadow: var(--panel-shadow);
 }
 .float {
   position: absolute;
@@ -216,9 +288,7 @@ dialog {
   height: 41px;
   padding: 0 16px;
   border-radius: 12px;
-  box-shadow:
-    0 3px 8px #3920070d,
-    0 1px 3px #3920070a;
+  box-shadow: var(--button-shadow);
 }
 #room,
 #rooms,
@@ -287,7 +357,7 @@ button.primary,
 #toast {
   position: absolute;
   bottom: 13px;
-  color: #746e65;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 480;
   white-space: nowrap;
@@ -312,7 +382,7 @@ aside {
   overflow-y: auto;
   max-height: calc(100% - 2 * var(--space));
   scrollbar-width: thin;
-  scrollbar-color: #bfb6a9 transparent;
+  scrollbar-color: var(--scroll) transparent;
   z-index: 2;
 }
 #left {
@@ -340,8 +410,8 @@ aside {
 .line button,
 .outline,
 select {
-  background: #fffdfa;
-  border: 1px solid #dcd6cf;
+  background: var(--field);
+  border: 1px solid var(--field-line);
   flex: 1;
   min-height: 38px;
   border-radius: 9px;
@@ -378,12 +448,12 @@ select {
 }
 button.chosen,
 .layouts button.chosen {
-  border-color: var(--accent);
+  border-color: var(--accent-focus);
   background: var(--accent-soft);
   color: var(--ink);
 }
 button.chosen small {
-  color: #595459;
+  color: var(--chosen-muted);
 }
 .swatches {
   display: grid;
@@ -395,7 +465,7 @@ button.chosen small {
   border-radius: 50%;
   min-height: 0;
   aspect-ratio: 1;
-  border: 1px solid #0001;
+  border: 1px solid var(--panel-line);
 }
 .swatches .active {
   outline: 2px solid var(--accent-focus);
@@ -403,7 +473,7 @@ button.chosen small {
 }
 input[type='range'] {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--accent-focus);
 }
 #library {
   display: grid;
@@ -423,14 +493,14 @@ input[type='range'] {
   display: block;
   object-fit: contain;
   transform: scaleY(-1);
-  background: linear-gradient(140deg, #e9dfd3, #f3eee5);
+  background: var(--tile);
   border-radius: 6px;
   margin-bottom: 6px;
 }
 #labels button {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: #fffdf5ed;
+  background: var(--label);
   font-size: 12px;
   padding: 0 9px;
   min-height: 27px;
@@ -471,16 +541,17 @@ dialog {
   color: inherit;
 }
 dialog::backdrop {
-  background: #261b1160;
+  background: var(--scrim);
   backdrop-filter: blur(4px);
 }
 p {
   font-size: 13px;
-  color: #605c55;
+  color: var(--secondary);
   line-height: 1.6;
   margin: 9px 0;
 }
 dialog input {
+  background: var(--field);
   width: 100%;
   border-radius: 9px;
   border: 1px solid var(--line);
@@ -525,7 +596,10 @@ dialog input {
     width: 239px;
   }
 }
-@media (max-width: 970px) {
+@media (max-width: 1050px) {
+  #themes {
+    inset: 54px 95px auto auto;
+  }
   :root {
     --bar: 111px;
   }
@@ -554,6 +628,9 @@ dialog input {
     font-size: clamp(9px, 2.55vw, 12px);
     padding: 0 2px;
     flex: 1;
+  }
+  #themes {
+    inset: 49px 12px auto auto;
   }
   .actions span,
   .switch span,
@@ -605,7 +682,7 @@ dialog input {
     gap: 4px;
   }
   #walkpad button {
-    background: #fffc;
+    background: var(--label);
     height: 44px;
     touch-action: none;
   }
@@ -614,5 +691,41 @@ dialog input {
   }
   #walkpad button:nth-child(2) {
     grid-column: 1;
+  }
+}
+
+@media (max-width: 410px) {
+  .brand small {
+    display: none;
+  }
+  .actions {
+    gap: 0;
+  }
+  .actions button {
+    padding: 0 6px;
+  }
+  .actions .primary {
+    margin-left: 2px;
+  }
+}
+@media (max-width: 350px) {
+  .brand img {
+    display: none;
+  }
+  #toolbar button {
+    padding: 0 5px;
+  }
+  #toolbar em {
+    margin: 0 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body, main, .float, nav, dialog {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
   }
 }

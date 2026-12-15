@@ -12,14 +12,40 @@
   <a href="AGENTS.md">Architecture</a>
 </p>
 
-![Light boho in the 3D editor, with the layout picker on the left and the furniture catalog on the right](previews/editor.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="previews/editor-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="previews/editor.png">
+  <img src="previews/editor.png" alt="Light boho in the 3D editor, with the layout picker on the left and the furniture catalog on the right" width="100%">
+</picture>
 
 **What changes if we open the kitchen wall and keep the window?** Start in **Light boho**, switch to **First person**, then choose **Existing flat** in Layouts. From the same spot, compare the view across the dining table and the path into the kitchen.
 
-| The whole flat | The dining nook |
-| :---: | :---: |
-| [![A cutaway view of the furnished flat and balcony](previews/overview.png)](previews/overview.png) | [![View across the cane chairs toward the banquette, plant shelf and preserved kitchen window](previews/dining.png)](previews/dining.png) |
-| Orbit the model or focus on one room. | Check the sightline at standing height. |
+<table>
+  <tr>
+    <th>The whole flat</th>
+    <th>The dining nook</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="previews/overview-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="previews/overview.png">
+        <img src="previews/overview.png" alt="Cutaway view of the furnished flat and balcony" width="100%">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="previews/dining-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="previews/dining.png">
+        <img src="previews/dining.png" alt="View across the cane chairs toward the banquette, plant shelf and preserved kitchen window" width="100%">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Orbit the model or focus on one room.</td>
+    <td align="center">Check the sightline at standing height.</td>
+  </tr>
+</table>
 
 ## Quick start
 
@@ -66,7 +92,11 @@ Use the Node version pinned in [mise.toml](mise.toml). Run `npm ci` and `npm run
 | **Seated** | Check the view from a 1.2 m eye height. |
 | **Webcam** | Preview the reverse angle and click to toggle a silhouette. This is a simulation and never accesses the camera. |
 
-Use the sun icon to change the lighting, the camera to download a PNG, and **Present** to hide the controls. Press **Esc** to return.
+### Appearance and lighting
+
+Use **Appearance** (the half-filled circle in the header) to choose **System**, **Light**, or **Dark**. System follows your device as it changes. The browser remembers your preference across layouts.
+
+The **sun or moon** controls the apartment lighting independently. Try a dark interface with daylight inside the flat to compare fabric colors. Use the camera button to save a PNG or **Present** to hide the controls. Press **Esc** to return.
 
 ### Try a design
 
