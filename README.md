@@ -139,11 +139,13 @@ In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pa
 | Framework preset | None |
 | Root directory | Leave blank to use the repository root |
 | Build command | `npm run build:pages` |
-| Build output directory | `dist-pages` |
+| Build output directory | `dist` |
 
 Choose **Save and Deploy**. The [Pages build image](https://developers.cloudflare.com/pages/configuration/build-image/) reads the Node version from [.node-version](.node-version). No environment variables or API keys are needed. With [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/), pushes to `main` update production and other branches get previews by default.
 
-**What gets published?** Only `dist-pages/` goes live. The viewer includes the floor plan and starter layouts. Personal edits stay in the browser and are separate for localhost, preview URLs and the production domain. The offline HTML stays in `dist/`.
+**What gets published?** The Pages build clears `dist/` and writes only the viewer and its assets, including the floor plan and starter layouts. Personal edits stay in the browser and are separate for localhost, preview URLs and the production domain.
+
+Both builds use `dist/`. After a Pages build, preview or deployment, run `npm run build` to regenerate `dist/Manaira.html` for offline use.
 
 <details>
 <summary>Manual deployment with Wrangler</summary>

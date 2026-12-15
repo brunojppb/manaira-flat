@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/portable.js",
-    "build:pages": "vite build --outDir dist-pages",
+    "build": "npm run build:pages && node tools/portable.js",
+    "build:pages": "vite build",
     "pages:dev": "npm run build:pages && wrangler pages dev",
     "pages:deploy": "npm run build:pages && wrangler pages deploy",
     "preview": "vite preview",

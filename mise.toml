@@ -22,7 +22,7 @@ description = "Serve the last production build"
 run = "npm run preview"
 
 [tasks.build-pages]
-description = "Build the Cloudflare Pages site in dist-pages/"
+description = "Build the Cloudflare Pages site in dist/"
 run = "npm run build:pages"
 
 [tasks.preview-pages]
