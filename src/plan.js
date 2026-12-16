@@ -74,6 +74,20 @@ export const catalog = {
   plant: ['Areca palm', 0.5, 0.5, 'Decor', '#c36e4d'],
   lamp: ['Floor lamp', 0.42, 0.42, 'Decor', '#f2d6a0'],
   print: ['Coastal print', 0.92, 0.05, 'Decor', '#aa5431'],
+  workstation: ['Oak workstation', 1.28, 0.6, 'Office', '#dca86e'],
+  swivel: ['Mesh task chair', 0.6, 0.6, 'Office', '#ede4d6'],
+  vineShelf: ['Trailing plant shelf', 0.83, 0.21, 'Office', '#e2ad70'],
+  builtIn: ['Sage cabinetry', 1.5, 0.52, 'Storage', '#b8c39e'],
+  wallTV: ['Wall TV', 1.14, 0.075, 'Decor', '#242126'],
+  studioMirror: ['Brass mirror', 0.65, 0.045, 'Gym', '#be8c45'],
+  spinBike: ['Spin bike', 1.02, 0.53, 'Gym', '#f7f0e6'],
+  trainingMat: ['Exercise mat', 0.74, 1.84, 'Gym', '#9a9b69'],
+  weights: ['Weight rack', 1.02, 0.33, 'Gym', '#dba569'],
+  dumbbells: ['Hex dumbbells', 0.35, 0.31, 'Gym', '#424147'],
+  kettlebell: ['Kettlebell', 0.21, 0.19, 'Gym', '#dc877c'],
+  bands: ['Resistance bands', 0.41, 0.09, 'Gym', '#dd8679'],
+  pilates: ['Pilates ring', 0.39, 0.085, 'Gym', '#322f32'],
+  wristShelf: ['Wrist weights shelf', 0.88, 0.19, 'Gym', '#eb9c9d'],
   fridge: ['Refrigerator', 0.72, 0.69, 'Kitchen', '#959a98'],
   counter: ['Sink counter', 2.1, 0.6, 'Kitchen', '#ebdaba'],
   range: ['Cooker', 0.59, 0.6, 'Kitchen', '#9faaa8'],
@@ -84,6 +98,75 @@ export const catalog = {
 }
 export function item(kind, x, z, degrees = 0, color) {
   return { kind, x, z, rotation: (degrees * Math.PI) / 180, color: color || catalog[kind][4], scale: 1 }
+}
+
+export const officeRoom = 9
+export const mounted = new Set([
+  'print',
+  'bands',
+  'pilates',
+  'wristShelf',
+  'studioMirror',
+  'vineShelf',
+  'wallTV',
+])
+export const floorCoverings = new Set(['rug', 'trainingMat'])
+export const studioViews = [
+  ['Entry', 0.55, 1.98, -2.795, -0.27],
+  ['Desk', 0.38, 3.2, -1.49, -0.28],
+  ['TV wall', 1.8, 3.2, 1.55, -0.29],
+  ['Door', 1.23, 4.13, -0.12, -0.29],
+]
+
+function originalBedroom(clay) {
+  return [
+    { ...item('bed', 1.8, 2.57, -90, clay ? '#96966b' : '#ce9582'), scale: 0.88 },
+    { ...item('wardrobe', 0.35, 4.12, 90), scale: 0.79 },
+    item('print', 2.66, 2.77, -90),
+    item('plant', 0.97, 4.44),
+  ]
+}
+export function officeItems() {
+  return [
+    item('workstation', 2.39, 2.46, -90),
+    item('swivel', 1.8, 2.48, -90),
+    item('vineShelf', 2.21, 1.9),
+    item('spinBike', 2.27, 3.66, -81),
+    item('builtIn', 1.92, 4.48, 180),
+    item('weights', 0.63, 4.55, 180),
+    item('trainingMat', 1.04, 3.15),
+    item('studioMirror', 0.121, 4.01, 90),
+    item('wallTV', 0.136, 3.07, 90),
+    item('bands', 0.147, 3.27, 90),
+    item('pilates', 0.15, 2.85, 90),
+    item('wristShelf', 0.197, 3.06, 90),
+  ]
+}
+function inBedroom({ x, z }) {
+  const [a, b, c, d] = rooms[officeRoom].bounds
+  return x >= a && x <= c && z >= b && z <= d
+}
+export function withOffice(layout) {
+  return {
+    ...layout,
+    studio: true,
+    items: [...layout.items.filter((o) => !inBedroom(o)), ...officeItems()],
+  }
+}
+// Only upgrade the two remodels if this room exactly matches the old defaults.
+// Custom copies and any edited bedrooms stay untouched.
+export function upgradeRooms(layouts) {
+  return layouts.map((l, i) => {
+    if (i > 1 || l.studio || !l.open) return l
+    const prior = originalBedroom(i === 1)
+    const actual = l.items.filter(inBedroom)
+    if (
+      actual.length !== prior.length ||
+      !prior.every((o, j) => Object.keys(o).every((k) => o[k] === actual[j][k]))
+    )
+      return l
+    return withOffice(l)
+  })
 }
 
 function furnished(style) {
@@ -113,10 +196,7 @@ function furnished(style) {
     item('print', -1.9, 1.83, 0, '#467572'),
     item('desk', -0.85, 4.43, 180),
     item('chair', -0.81, 3.87, 180),
-    { ...item('bed', 1.8, 2.57, -90, clay ? '#96966b' : '#ce9582'), scale: 0.88 },
-    { ...item('wardrobe', 0.35, 4.12, 90), scale: 0.79 },
-    item('print', 2.66, 2.77, -90),
-    item('plant', 0.97, 4.44),
+    ...(current ? originalBedroom(false) : officeItems()),
     item('plant', -5.56, 4.69),
     item('armchair', -3.64, 4.68, 220, '#b69d71'),
     item('side', -4.31, 4.87),
@@ -163,6 +243,7 @@ export function presets() {
     name,
     description,
     open: style !== 'current',
+    studio: style !== 'current',
     items: furnished(style),
   }))
 }
@@ -207,11 +288,25 @@ export function navigable(layout, camera = false) {
       (o) =>
         !(
           camera &&
-          ['side', 'coffee', 'bed', 'sofa', 'table', 'round', 'bench', 'armchair', 'desk'].includes(
-            o.kind,
-          )
+          [
+            'side',
+            'coffee',
+            'bed',
+            'sofa',
+            'table',
+            'round',
+            'bench',
+            'armchair',
+            'desk',
+            'weights',
+            'dumbbells',
+            'kettlebell',
+            'swivel',
+          ].includes(o.kind)
         ) &&
-        !['rug', 'print', 'lamp', 'plant', 'chair', 'shower'].includes(o.kind) &&
+        !mounted.has(o.kind) &&
+        !floorCoverings.has(o.kind) &&
+        !['lamp', 'plant', 'chair', 'shower'].includes(o.kind) &&
         intersects(x, z, o, r * 0.55),
     )
   }

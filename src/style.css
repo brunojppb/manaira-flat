@@ -1018,3 +1018,46 @@ dialog input {
 .pin.below::after {
   top: -24px;
 }
+
+#angles {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--space) + 50px);
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+}
+#angles button {
+  font-size: 12px;
+  min-height: 31px;
+}
+.present #angles {
+  display: none;
+}
+@media (max-width: 740px) {
+  #angles button {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  body:has(#angles:not([hidden])) #context {
+    top: var(--space);
+    right: calc(var(--space) + 47px);
+  }
+}
+@media (max-width: 484px) {
+  body:has(#angles:not([hidden])) #context {
+    top: calc(var(--space) + 50px);
+    right: var(--space);
+    padding: 0 7px;
+  }
+  body:has(#angles:not([hidden])) #context b {
+    display: none;
+  }
+  body:has(#angles:not([hidden])) #context[aria-pressed='true'] {
+    background: var(--accent);
+    color: white;
+  }
+  #angles button {
+    padding: 0 6px;
+  }
+}

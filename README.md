@@ -84,6 +84,31 @@ Use the Node version pinned in [mise.toml](mise.toml). Run `npm ci` and `npm run
 
 ## Take a tour
 
+### Office & gym
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="previews/office-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="previews/office.png">
+        <img src="previews/office.png" alt="Cutaway of the office and gym, with a clear mat between the workstation and TV wall" width="100%">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="previews/gym-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="previews/gym.png">
+        <img src="previews/gym.png" alt="Oak workstation and spin bike against the blush and ochre arches" width="100%">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+In **Light boho** or **Terracotta**, choose **Layouts → Explore office & gym**. Try **Entry**, **Desk**, **TV wall** and **Door** to see the room from four angles. Back in **3D view**, **Add furniture** opens the **Gym** category. Place a loaded rack or arrange individual kettlebells and pairs of dumbbells. Switch to **Office** for the workstation, chair and plant shelf.
+
+**Existing flat** keeps Bedroom 3. If you've already edited that bedroom, choose **Try office & gym on a copy** to keep your changes. The proposed sage wardrobe covers a glazed opening in the survey. Move the wardrobe to inspect it before planning a built-in.
+
 ### From the street to the balcony
 
 <table>

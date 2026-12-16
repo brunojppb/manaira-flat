@@ -39,7 +39,18 @@ import {
 import { home, levels, bays, ground, midZ, coreX } from './site.js'
 import { Vector3 } from 'three'
 import { Viewer } from './viewer.js'
-import { catalog, presets, rooms, center, item, survey } from './plan.js'
+import {
+  upgradeRooms,
+  withOffice,
+  officeRoom,
+  studioViews,
+  catalog,
+  presets,
+  rooms,
+  center,
+  item,
+  survey,
+} from './plan.js'
 
 const $ = (s) => document.querySelector(s)
 const icons = {
@@ -112,7 +123,7 @@ const storage = 'manaira-studio-1.1'
 let state = { layouts: presets(), active: 0 }
 try {
   const s = JSON.parse(localStorage.getItem(storage))
-  if (s?.layouts?.[s.active]) state = s
+  if (s?.layouts?.[s.active]) state = { ...s, layouts: upgradeRooms(s.layouts) }
 } catch {}
 let panel = '',
   selected = -1,
@@ -139,6 +150,7 @@ function save() {
   }
   $('[data-act=undo]').disabled = !undo.length
   $('[data-act=redo]').disabled = !redo.length
+  syncRoom()
   if (!left.hidden) layouts()
 }
 function startEdit() {
@@ -150,8 +162,10 @@ function history(back) {
   const [from, to] = back ? [undo, redo] : [redo, undo]
   if (!from.length) return
   to.push(state)
+  const priorStudio = layout().studio
   state = from.pop()
   viewer.load(layout())
+  if (viewer.room === officeRoom && priorStudio !== layout().studio) viewer.reset()
   close()
   save()
 }
@@ -208,6 +222,15 @@ for (const b of $('#walkpad').children) {
   }
   b.onpointerup = b.onpointercancel = () => viewer.keys.delete(key)
 }
+const roomName = (r) => (r.i === officeRoom && layout().studio ? 'Office & gym' : r.name)
+const angles = $('#angles')
+angles.innerHTML = studioViews
+  .map(([name], i) => button('angle:' + i, name, '', 'View · ' + name))
+  .join('')
+function syncRoom() {
+  $('[data-act=rooms]').textContent = roomName(rooms[viewer.room])
+  angles.hidden = !(layout().studio && viewer.room === officeRoom && [0, 2, 5].includes(viewer.mode))
+}
 function labels(list) {
   $('#labels').innerHTML = list
     .filter(([x, z, r]) => !viewer.room || viewer.room === r.i)
@@ -220,7 +243,7 @@ function labels(list) {
         'px;top:' +
         y +
         'px">' +
-        r.name +
+        roomName(r) +
         '</button>',
     )
     .join('')
@@ -343,7 +366,7 @@ function changeView(m, r = viewer.room) {
   $('nav')
     .querySelectorAll('button')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.act === 'mode:' + m)))
-  $('[data-act=rooms]').textContent = rooms[r].name
+  syncRoom()
   $('#toolbar').hidden = m > 1
   for (const a of ['ccw', 'cw']) $('[data-act=' + a + ']').disabled = m === 1
   $('#walkpad').hidden = m < 4
@@ -433,6 +456,13 @@ function layouts() {
       .join('') +
     '</div>' +
     rule +
+    button(
+      'studio',
+      layout().studio ? 'Explore office & gym' : 'Try office & gym on a copy',
+      '',
+      '',
+      'outline',
+    ) +
     button('copy', 'Save a copy', 'Copy', '', 'outline') +
     (state.active >= 3
       ? button('removeLayout', 'Delete layout', 'Trash2')
@@ -456,7 +486,7 @@ function details() {
       button('objects', 'All objects (' + l.items.length + ')', 'Layers', '', 'outline') +
       '<h3>Explore rooms</h3><div class="list">' +
       rooms
-        .map((r) => button('room:' + r.i, r.name, '', '', viewer.room === r.i ? 'chosen' : ''))
+        .map((r) => button('room:' + r.i, roomName(r), '', '', viewer.room === r.i ? 'chosen' : ''))
         .join('') +
       '</div>',
   )
@@ -655,7 +685,7 @@ function roomMenu(open) {
   $('[data-act=rooms]').setAttribute('aria-expanded', String(open))
   if (open)
     popup.innerHTML = rooms
-      .map((r) => button('room:' + r.i, r.name, r.i === viewer.room ? 'Check' : ''))
+      .map((r) => button('room:' + r.i, roomName(r), r.i === viewer.room ? 'Check' : ''))
       .join('')
 }
 function action(name, value) {
@@ -720,12 +750,36 @@ function action(name, value) {
     case 'hideLeft':
       hideLeft()
       break
+    case 'studio':
+      if (!layout().studio) {
+        startEdit()
+        const l = withOffice(structuredClone(layout()))
+        l.name = 'Office + gym'
+        l.description = 'Based on ' + clean(layout().name)
+        state.active = state.layouts.push(l) - 1
+        viewer.load(l)
+        save()
+        toast('Created a copy with the office & gym')
+      }
+      changeView(0, officeRoom)
+      break
+    case 'angle': {
+      const [, x, z] = studioViews[n]
+      if (!viewer.allowed(x, z)) {
+        toast('Furniture is blocking this viewpoint')
+        break
+      }
+      if (m === 0) changeView(5, officeRoom)
+      viewer.studioView(n)
+      break
+    }
     case 'layout':
       state.active = n
       viewer.load(layout())
       close()
       save()
-      if (m >= 4 && !viewer.allowed(viewer.person.x, viewer.person.z)) viewer.reset()
+      if (r === officeRoom || (m >= 4 && !viewer.allowed(viewer.person.x, viewer.person.z)))
+        viewer.reset()
       if (innerWidth < 835) hideLeft()
       break
     case 'copy':
@@ -782,7 +836,7 @@ function action(name, value) {
       break
     case 'add':
       close()
-      category = 'All'
+      category = r === officeRoom && layout().studio ? 'Gym' : 'All'
       library()
       break
     case 'replace':
@@ -860,6 +914,7 @@ function action(name, value) {
       dialog(
         'Exploring Apt Manaíra',
         '<h3>Appearance</h3><p>Use the half-filled circle to choose System, Light or Dark. The sun and moon button changes the lighting inside the flat.</p>' +
+          '<h3>Office &amp; gym</h3><p>Choose Office &amp; gym in the room menu. Entry, Desk, TV wall and Door take you inside. In 3D, use Add furniture to mix Gym and Office pieces.</p>' +
           '<h3>Building</h3><p>Orbit the tower or choose Street. Pick a floor to hide the levels above it. Floor 4 contains your current layout. G reveals the garage. Other homes, parking spaces and streets are estimates. Use Surroundings in the flat to show or hide the street outside.</p>' +
           '<h3>3D view and plan</h3><p>Drag empty space to orbit. Shift-drag or right-drag to pan. Scroll or pinch to zoom. Choose a room above to focus on it.</p><h3>Walk through</h3><p>Choose First person or Third person. Drag to look, then use WASD, arrow keys or tap a clear spot on the floor. Press Esc to return.</p><h3>Try a remodel</h3><p>Open Layouts to compare the existing wall with two open kitchen ideas. Drag furniture to move it. Select a piece to change its finish or size. This browser saves edits automatically.</p>' +
           rule +

@@ -4,14 +4,35 @@ import { home } from './site.js'
 import { building } from './building.js'
 import { furniture } from './furniture.js'
 import { group, box, sphere, mat, cyl } from './materials.js'
-import { survey, rooms, center, navigable, route, item, inFloor } from './plan.js'
+import {
+  officeRoom,
+  studioViews,
+  mounted,
+  floorCoverings,
+  survey,
+  rooms,
+  center,
+  navigable,
+  route,
+  item,
+  inFloor,
+} from './plan.js'
 
 const V = T.Vector3,
   limit = T.MathUtils.clamp
-function model(o) {
+function model(o, eye) {
   const g = furniture(o)
+  g.traverse((m) => {
+    if (m.isReflector) m.getReflectionCamera(eye).layers.set(0)
+  })
   position(g, o)
   return g
+}
+function release(g) {
+  g.removeFromParent()
+  g.traverse((m) => {
+    if (m.isReflector || m.isInstancedMesh) m.dispose()
+  })
 }
 function position(g, o) {
   g.position.set(o.x, 0, o.z)
@@ -135,6 +156,7 @@ export class Viewer {
     this.scene = new T.Scene()
     this.ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.02, 100)
     this.eye = new T.PerspectiveCamera(70, 1, 0.027, 75)
+    if (this.renderer.extensions.has('EXT_color_buffer_float')) this.eye.layers.enable(1)
     this.camera = this.ortho
     this.ray = new T.Raycaster()
     this.lights = lighting(this.scene)
@@ -184,17 +206,18 @@ export class Viewer {
     this.allowed = navigable(layout)
     this.clearance = navigable(layout, true)
     this.path = []
-    if (this.open !== layout.open) {
+    if (this.open !== layout.open || this.studio !== layout.studio) {
       if (this.house) {
         this.scene.remove(this.house.g)
         this.house.dispose()
       }
       this.open = layout.open
-      this.house = building(layout.open)
+      this.studio = layout.studio
+      this.house = building(layout.open, layout.studio)
       this.scene.add(this.house.g)
     }
-    for (const g of this.objects) this.scene.remove(g)
-    this.objects = layout.items.map(model)
+    for (const g of this.objects) release(g)
+    this.objects = layout.items.map((o) => model(o, this.eye))
     for (const [i, m] of this.objects.entries()) {
       m.userData.index = i
       this.scene.add(m)
@@ -211,12 +234,21 @@ export class Viewer {
   refresh(i, rebuild = false) {
     const o = this.layout.items[i]
     if (rebuild) {
-      this.scene.remove(this.objects[i])
-      this.objects[i] = model(o)
+      release(this.objects[i])
+      this.objects[i] = model(o, this.eye)
       this.objects[i].userData.index = i
       this.scene.add(this.objects[i])
     } else position(this.objects[i], o)
     this.select(i)
+  }
+  studioView(index) {
+    const [, x, z, look, tilt] = studioViews[index]
+    this.person.set(x, 0, z)
+    this.look = look
+    this.tilt = tilt
+    this.path = []
+    this.keys.clear()
+    this.pending = true
   }
   resize() {
     const c = this.renderer.domElement
@@ -241,6 +273,11 @@ export class Viewer {
     this.person.set(spot[0], 0, spot[1])
     this.look = spot[2]
     this.tilt = this.room === 0 || this.room === 1 ? -0.22 : -0.15
+    if (this.layout.studio && this.room === officeRoom) {
+      this.yaw = -2.42
+      this.pitch = 0.68
+      this.studioView(0)
+    }
     if (this.surroundings && rooms[this.room].name === 'Balcony') {
       this.look = -2.59
       this.tilt = -0.32
@@ -338,7 +375,7 @@ export class Viewer {
       const here =
         !bounds || (o.x >= bounds[0] && o.x <= bounds[2] && o.z >= bounds[1] && o.z <= bounds[3])
       g.visible =
-        inside || (here && (o.kind !== 'print' || this.house.supports(o) || i === this.selected))
+        inside || (here && (!mounted.has(o.kind) || this.house.supports(o) || i === this.selected))
     }
     this.scene.background = this.world.visible ? new T.Color(evening ? 0x38496b : 0xd8ecfa) : null
     this.scene.fog = this.world.visible ? new T.Fog(this.scene.background, 7, 22) : null
@@ -393,7 +430,8 @@ export class Viewer {
       this.events.labels([])
       const cam = this.eye
       cam.aspect = w / h
-      cam.fov = mode === 3 ? 61 : w < h ? 82 : 70
+      const studio = this.layout.studio && room === officeRoom
+      cam.fov = mode === 3 ? 61 : w < h ? (studio ? 94 : 82) : studio ? 75 : 70
       cam.updateProjectionMatrix()
       cam.position.copy(this.person)
       cam.position.y = mode === 2 ? 1.2 : 1.59
@@ -559,7 +597,7 @@ export class Viewer {
         if (
           this.mode === 0 &&
           a.hit >= 0 &&
-          this.layout.items[a.hit].kind === 'rug' &&
+          floorCoverings.has(this.layout.items[a.hit].kind) &&
           this.selected !== a.hit
         )
           a.hit = -1
@@ -657,6 +695,7 @@ export class Viewer {
     r.readRenderTargetPixels(target, 0, 0, 192, 192, bytes)
     r.setRenderTarget(null)
     target.dispose()
+    release(g)
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 192
     canvas

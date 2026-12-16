@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { group, box, cyl, sphere, mat, shade } from './materials.js'
+import { group, box, cyl, sphere, mat, shade, batch } from './materials.js'
 import { survey, wallsFor, segments } from './plan.js'
-import { batch, block, courtyard, parking, district } from './streetscape.js'
+import { block, courtyard, parking, district } from './streetscape.js'
 import { levels, layers, midZ, coreX, ground, home, storeys, rise, elevation } from './site.js'
 
 const white = '#f9f2e5',

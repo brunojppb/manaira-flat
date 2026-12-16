@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { survey, wallsFor, segments } from './plan.js'
 import { group, mesh, mat, box, cyl, wood, shade, sphere } from './materials.js'
+import { studioFinish } from './studio.js'
 import { plant } from './furniture.js'
 
 const H = survey.height,
@@ -80,25 +81,28 @@ function wall(parent, w, cut) {
   }
   return g
 }
-export function building(open) {
+export function building(open, studio = false) {
   const g = group()
   const floor = slab(g, -0.185, 0.181, wood('#986844'))
   const finish = slab(g, -0.005, 0.006, mat('#fff', open ? 'oak' : 'tile'))
   const ceiling = slab(g, H, 0.045, '#fff4de')
   ceiling.castShadow = false
-  function tile(x, z, w, d) {
-    const t = box(g, x, 0.002, z, w, 0.006, d, mat('#fff', 'tile'))
+  const floorPatches = []
+  function flooring(x, z, w, d, finish = 'tile') {
+    const t = box(g, x, 0.002, z, w, 0.006, d, mat('#fff', finish))
     const geom = t.geometry.clone(),
       uv = geom.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * d)
     t.geometry = geom
+    floorPatches.push(geom)
   }
-  tile(-3.65, -1.76, 4.56, 1.92)
-  tile(-6.04, -2.4, 1.68, 1.55)
-  tile(-0.7, -2.13, 1.26, 2.67)
-  tile(1.82, 0.77, 1.86, 1.8)
+  flooring(-3.65, -1.76, 4.56, 1.92)
+  flooring(-6.04, -2.4, 1.68, 1.55)
+  flooring(-0.7, -2.13, 1.26, 2.67)
+  flooring(1.82, 0.77, 1.86, 1.8)
   box(g, -4.52, -0.096, 4.66, 2.99, 0.18, 1.19, wood('#ab7952'))
-  tile(-4.52, 4.66, 2.99, 1.19)
+  flooring(-4.52, 4.66, 2.99, 1.19)
+  if (studio && !open) flooring(1.4, 3.26, 2.64, 2.99, 'oak')
   const railing = group(g)
   for (let i = 0; i <= 16; i++) box(railing, -5.99 + i * 0.184, 0.504, 5.2, 0.024, 1, 0.024, frame)
   box(railing, -4.52, 1, 5.2, 2.99, 0.048, 0.048, frame)
@@ -111,6 +115,7 @@ export function building(open) {
   axes.find((w) => w.id === 82).b = 1.735
   axes.find((w) => w.id === 137).a = 1.735
   const parts = axes.map((w) => ({ w, full: wall(g, w, false), low: wall(g, w, true) }))
+  if (studio) for (const { w, full } of parts) studioFinish(w.id, full)
   const hanging = group(g)
   if (open) {
     box(g, -4.14, 0.52, -0.789, 2.08, 1.04, 0.17, '#f6dfc3')
@@ -148,6 +153,11 @@ export function building(open) {
     [-0.69, -2.13],
     [1.82, 0.77],
   ]) {
+    if (studio && x === 1.44) {
+      box(lights, x, H - 0.03, z, 0.32, 0.054, 0.32, '#fbf6eb', 0.014)
+      box(lights, x, H - 0.059, z, 0.29, 0.008, 0.29, mat('#fff6db', 'glow'))
+      continue
+    }
     cyl(lights, x, H - 0.039, z, 0.165, 0.072, mat('#fff5ce', 'glow'))
   }
   return {
@@ -175,15 +185,15 @@ export function building(open) {
       }
     },
     supports(o) {
-      return parts.some(({ w, full }) => {
-        if (!full.visible) return false
+      const near = parts.filter(({ w }) => {
         const [x, z] = w.vertical ? [o.z, o.x] : [o.x, o.z]
         return Math.abs(z - w.k) < 0.22 && x > w.a && x < w.b
       })
+      return near.some(({ full }) => full.visible) || (!near.length && o.kind !== 'print')
     },
     dispose() {
       for (const s of [floor, finish, ceiling]) s.geometry.dispose()
-      for (const t of g.children) if (t.material === mat('#fff', 'tile')) t.geometry.dispose()
+      for (const geom of floorPatches) geom.dispose()
     },
   }
 }

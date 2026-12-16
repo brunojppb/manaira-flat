@@ -26,6 +26,14 @@ Choose a layout by name. **Light boho** has the built-in bench, **Terracotta** r
 
 ## Furniture
 
+### Try another gym layout
+
+> Make a copy of Light boho. In Office & gym, put a pair of charcoal hex dumbbells and a coral kettlebell beside the mat. Keep the bike in front of the painted arches. Check all four viewpoints and leave space to roll the chair away from the desk.
+
+### Extend the Gym catalog
+
+> Add a freestanding adjustable bench to Gym, 115 × 44 cm with a seat height of 45 cm. Give it a steel frame, rubber feet and two rounded upholstered pads. The finish swatch should recolor both pads. Keep the presets unchanged. Test adding and resizing the bench, then confirm it blocks walking while the exercise mat stays walkable.
+
 ### Add another piece from the catalog
 
 > Place a second cane chair near the writing desk in Bedroom 2 in Light boho. Match the first chair. Check that the wardrobe and the doorway remain accessible. If it doesn't fit, show me the clearance problem before shrinking anything.

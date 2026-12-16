@@ -115,6 +115,8 @@ export function mat(color, type = '') {
   if (!materials.has(key)) {
     const params = { color }
     if (maps[type]) params.map = maps[type]
+    if (type === 'blind')
+      Object.assign(params, { map: maps.fabric, transparent: true, opacity: 0.78, depthWrite: false })
     if (type === 'glass') Object.assign(params, { transparent: true, opacity: 0.37, depthWrite: false })
     const M = ['contact', 'glow'].includes(type) ? T.MeshBasicMaterial : T.MeshLambertMaterial
     if (type === 'contact') Object.assign(params, { transparent: true, depthWrite: false })
@@ -122,7 +124,7 @@ export function mat(color, type = '') {
   }
   return materials.get(key)
 }
-function shape(key, create) {
+export function shape(key, create) {
   if (!geometries.has(key)) geometries.set(key, create())
   return geometries.get(key)
 }
@@ -186,3 +188,36 @@ export function shade(p, x, z, w, d) {
 }
 export const wood = (c = '#c78c55') => mat(c, 'wood'),
   cloth = (c) => mat(c, 'fabric')
+
+// Static parts share instance buffers by primitive. Preserve individual material
+// maps (tiles, shadows and lamps) and keep each selectable layer independent.
+export function batch(root) {
+  root.updateMatrixWorld(true)
+  const inverse = root.matrixWorld.clone().invert()
+  const sets = new Map()
+  root.traverse((m) => {
+    if (!m.isMesh) return
+    const solid =
+      m.material.isMeshLambertMaterial &&
+      !m.material.map &&
+      !m.material.transparent &&
+      !m.material.emissive.getHex()
+    const key = m.geometry.uuid + (solid ? '' : m.material.uuid)
+    if (!sets.has(key))
+      sets.set(key, { material: solid ? mat('#ffffff') : m.material, solid, items: [] })
+    sets.get(key).items.push(m)
+  })
+  root.clear()
+  const matrix = new T.Matrix4()
+  for (const { material, solid, items } of sets.values()) {
+    const mesh = new T.InstancedMesh(items[0].geometry, material, items.length)
+    mesh.castShadow = !material.transparent && !material.isMeshBasicMaterial
+    mesh.receiveShadow = mesh.castShadow
+    items.forEach((m, i) => {
+      mesh.setMatrixAt(i, matrix.multiplyMatrices(inverse, m.matrixWorld))
+      if (solid) mesh.setColorAt(i, m.material.color)
+    })
+    root.add(mesh)
+  }
+  return root
+}

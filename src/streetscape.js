@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, box, sphere, cyl, mat, shade } from './materials.js'
+import { group, box, sphere, cyl, mat, shade, batch } from './materials.js'
 import { bays, coreX, lot, midZ } from './site.js'
 
 const ivory = '#fff2da',
@@ -9,39 +9,6 @@ const ivory = '#fff2da',
   chrome = '#c8c7bb'
 const leaves = ['#568553', '#7d9f53', '#a3b95e', '#3e7457']
 const paint = ['#e9dbc7', '#537785', '#f5eee0', '#b86b56', '#394456', '#91aaa7']
-
-// Static parts share instance buffers by primitive. Preserve individual material
-// maps (tiles, shadows and lamps) and keep each selectable layer independent.
-export function batch(root) {
-  root.updateMatrixWorld(true)
-  const inverse = root.matrixWorld.clone().invert()
-  const sets = new Map()
-  root.traverse((m) => {
-    if (!m.isMesh) return
-    const solid =
-      m.material.isMeshLambertMaterial &&
-      !m.material.map &&
-      !m.material.transparent &&
-      !m.material.emissive.getHex()
-    const key = m.geometry.uuid + (solid ? '' : m.material.uuid)
-    if (!sets.has(key))
-      sets.set(key, { material: solid ? mat('#ffffff') : m.material, solid, items: [] })
-    sets.get(key).items.push(m)
-  })
-  root.clear()
-  const matrix = new T.Matrix4()
-  for (const { material, solid, items } of sets.values()) {
-    const mesh = new T.InstancedMesh(items[0].geometry, material, items.length)
-    mesh.castShadow = !material.transparent && !material.isMeshBasicMaterial
-    mesh.receiveShadow = mesh.castShadow
-    items.forEach((m, i) => {
-      mesh.setMatrixAt(i, matrix.multiplyMatrices(inverse, m.matrixWorld))
-      if (solid) mesh.setColorAt(i, m.material.color)
-    })
-    root.add(mesh)
-  }
-  return root
-}
 
 function wheel(g, x, z) {
   cyl(g, x, 0.34, z, 0.31, 0.19, '#29282d').rotation.z = Math.PI / 2

@@ -1,4 +1,5 @@
-import { catalog } from './plan.js'
+import { studioPiece, studioModels } from './studio.js'
+import { catalog, mounted, floorCoverings } from './plan.js'
 import { box, group, sphere, cyl, mat, wood, cloth, shade } from './materials.js'
 
 const cream = '#fff1d8',
@@ -63,7 +64,8 @@ export function furniture(o, preview = false) {
     for (const a of sides)
       for (const b of sides) C(a * (w / 2 - pad), h / 2, b * (d / 2 - pad), r, h, m, 0.72)
   }
-  if (!preview && !['rug', 'print', 'shower'].includes(k)) shade(g, 0, 0, w, d)
+  if (!preview && !mounted.has(k) && !floorCoverings.has(k) && k !== 'shower') shade(g, 0, 0, w, d)
+  if (Object.hasOwn(studioModels, k)) return studioPiece(g, k, c, preview)
   switch (k) {
     case 'sofa':
     case 'armchair': {
