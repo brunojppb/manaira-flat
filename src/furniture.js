@@ -1,3 +1,4 @@
+import { coffeeStation, dressNook } from './nook.js'
 import { studioPiece, studioModels } from './studio.js'
 import { catalog, mounted, floorCoverings } from './plan.js'
 import { box, group, sphere, cyl, mat, wood, cloth, shade } from './materials.js'
@@ -67,6 +68,9 @@ export function furniture(o, preview = false) {
   if (!preview && !mounted.has(k) && !floorCoverings.has(k) && k !== 'shower') shade(g, 0, 0, w, d)
   if (Object.hasOwn(studioModels, k)) return studioPiece(g, k, c, preview)
   switch (k) {
+    case 'coffeeStation':
+      coffeeStation(g, c)
+      break
     case 'sofa':
     case 'armchair': {
       legs(0.18, 0.11, 0.045)
@@ -248,7 +252,10 @@ export function furniture(o, preview = false) {
       const h = { tv: 0.48, dresser: 0.846, wardrobe: 2.24, vanity: 0.84, counter: 0.89 }[k],
         n = k === 'vanity' ? 2 : 4
       legs(0.14, 0.081, 0.043)
-      B(0, h / 2 + 0.044, 0, w, h - 0.088, d - 0.03, wood('#99643c'), 0.012)
+      if (o.nook && k === 'counter') {
+        B(0, 0.416, 0, w, 0.65, d - 0.03, wood('#99643c'))
+        for (const s of sides) B(s * (w / 2 - 0.013), 0.802, 0, 0.026, 0.135, d - 0.03, wood(c))
+      } else B(0, h / 2 + 0.044, 0, w, h - 0.088, d - 0.03, wood('#99643c'), 0.012)
       for (let i = 0; i < n; i++) {
         const x = ((i - (n - 1) / 2) * w) / n
         B(x, h / 2 + 0.037, d / 2, w / n - 0.009, h - 0.122, 0.034, wood(c), 0.009)
@@ -263,6 +270,7 @@ export function furniture(o, preview = false) {
         )
       }
       const wet = ['counter', 'vanity'].includes(k)
+      if (o.nook && k === 'counter') break
       B(0, h, 0, w + 0.022, 0.045, d + 0.037, wet ? '#433d36' : wood(), 0.01)
       if (wet) {
         if (k === 'counter') {
@@ -292,13 +300,13 @@ export function furniture(o, preview = false) {
       break
     }
     case 'fridge':
-      B(0, 0.905, 0, w, 1.81, d - 0.05, black, 0.047)
+      B(0, 0.905, 0, w, 1.81, d - 0.05, o.nook ? '#8a7d70' : black, 0.047)
       for (const [y, h] of [
         [0.665, 1.29],
         [1.575, 0.504],
       ]) {
         B(0, y, 0.036, w + 0.005, h, d - 0.02, c, 0.043)
-        B(-0.288, y, 0.396, 0.037, h * 0.69, 0.051, ivory, 0.018)
+        B(-0.288, y, 0.396, 0.037, h * 0.69, 0.051, o.nook ? '#b5a18c' : ivory, 0.018)
       }
       break
     case 'range':
@@ -331,5 +339,5 @@ export function furniture(o, preview = false) {
       C(0, 2.225, 0, 0.015, 0.49, brass)
       break
   }
-  return g
+  return o.nook ? dressNook(g, k) : g
 }

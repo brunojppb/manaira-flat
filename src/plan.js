@@ -88,6 +88,7 @@ export const catalog = {
   bands: ['Resistance bands', 0.41, 0.09, 'Gym', '#dd8679'],
   pilates: ['Pilates ring', 0.39, 0.085, 'Gym', '#322f32'],
   wristShelf: ['Wrist weights shelf', 0.88, 0.19, 'Gym', '#eb9c9d'],
+  coffeeStation: ['Coffee station', 1.18, 0.47, 'Kitchen', '#dca66a'],
   fridge: ['Refrigerator', 0.72, 0.69, 'Kitchen', '#959a98'],
   counter: ['Sink counter', 2.1, 0.6, 'Kitchen', '#ebdaba'],
   range: ['Cooker', 0.59, 0.6, 'Kitchen', '#9faaa8'],
@@ -153,19 +154,71 @@ export function withOffice(layout) {
     items: [...layout.items.filter((o) => !inBedroom(o)), ...officeItems()],
   }
 }
-// Only upgrade the two remodels if this room exactly matches the old defaults.
-// Custom copies and any edited bedrooms stay untouched.
+// Keep the original group as a baseline for saved Light boho layouts.
+function diningItems(clay) {
+  return [
+    item('bench', -4.15, -0.39, 0, clay ? '#b18a5d' : null),
+    item('table', -4.15, 0.265),
+    item('chair', -4.59, 0.84),
+    item('chair', -3.71, 0.84),
+    item('pantry', -5.59, -0.49),
+    { ...item('plant', -2.89, -0.48), scale: 0.64 },
+  ]
+}
+function kitchenItems() {
+  return [item('counter', -3.59, -2.26), item('range', -5.03, -2.26), item('fridge', -2.16, -2.21)]
+}
+
+function inNook({ x, z }) {
+  return x > -5.89 && x < -1.93 && z >= -2.57 && z <= 1.1
+}
+
+export const nookViews = [
+  ['Table', -3.92, 2.14, 0, -0.227],
+  ['Coffee station', -3.73, 1.47, -0.641, -0.152],
+  ['Sink', -3.81, -1.11, -0.12, -0.31],
+]
+export function withNook(layout) {
+  const furniture = [
+    item('counter', -3.59, -2.26, 0, '#fff3dc'),
+    item('range', -4.95, -2.26, 0, '#f6efdf'),
+    item('fridge', -2.16, -2.21, 0, '#fff8ec'),
+    item('bench', -4.15, -0.39, 0, '#fff2d9'),
+    item('table', -4.15, 0.265, 0, '#e1a96a'),
+    item('chair', -4.55, 0.84, 0, '#d79b60'),
+    item('chair', -3.75, 0.84, 0, '#d79b60'),
+    item('pantry', -5.6, -0.41, 90, '#e2ac6e'),
+  ]
+  return {
+    ...layout,
+    nook: true,
+    items: [
+      ...layout.items.filter((o) => !inNook(o)),
+      ...furniture.map((o) => ({ ...o, nook: true })),
+      item('coffeeStation', -2.12, -0.11, -90),
+    ],
+  }
+}
+
+// Match the whole group, including finishes and transforms, before replacing it.
+// An edit elsewhere in the flat never prevents an untouched room upgrading.
+function unchanged(actual, prior) {
+  return (
+    actual.length === prior.length &&
+    prior.every((o, j) => Object.keys(o).every((k) => o[k] === actual[j][k]))
+  )
+}
 export function upgradeRooms(layouts) {
   return layouts.map((l, i) => {
-    if (i > 1 || l.studio || !l.open) return l
-    const prior = originalBedroom(i === 1)
-    const actual = l.items.filter(inBedroom)
+    if (i > 1 || !l.open) return l
+    if (!l.studio && unchanged(l.items.filter(inBedroom), originalBedroom(i === 1))) l = withOffice(l)
     if (
-      actual.length !== prior.length ||
-      !prior.every((o, j) => Object.keys(o).every((k) => o[k] === actual[j][k]))
+      i === 0 &&
+      !l.nook &&
+      unchanged(l.items.filter(inNook), [...kitchenItems(), ...diningItems(false)])
     )
-      return l
-    return withOffice(l)
+      l = withNook(l)
+    return l
   })
 }
 
@@ -173,9 +226,7 @@ function furnished(style) {
   const current = style === 'current',
     clay = style === 'clay'
   const pieces = [
-    item('counter', -3.59, -2.26),
-    item('range', -5.03, -2.26),
-    item('fridge', -2.16, -2.21),
+    ...kitchenItems(),
     item('washer', -6.48, -2.73),
     item('plant', -6.52, -2.1),
     item('vanity', -0.38, -1.59, -90),
@@ -223,15 +274,7 @@ function furnished(style) {
       item('chair', -5.52, 0.13, -90),
       item('dresser', -3.26, -0.45),
     )
-  else
-    pieces.push(
-      item('bench', -4.15, -0.39, 0, clay ? '#b18a5d' : null),
-      item('table', -4.15, 0.265),
-      item('chair', -4.59, 0.84),
-      item('chair', -3.71, 0.84),
-      item('pantry', -5.59, -0.49),
-      { ...item('plant', -2.89, -0.48), scale: 0.64 },
-    )
+  else pieces.push(...diningItems(clay))
   return pieces
 }
 export function presets() {
@@ -239,13 +282,16 @@ export function presets() {
     ['Light boho', 'Open kitchen & dining', 'boho'],
     ['Terracotta', 'Warm accents · flipped lounge', 'clay'],
     ['Existing flat', 'Original kitchen wall', 'current'],
-  ].map(([name, description, style]) => ({
-    name,
-    description,
-    open: style !== 'current',
-    studio: style !== 'current',
-    items: furnished(style),
-  }))
+  ].map(([name, description, style]) => {
+    const layout = {
+      name,
+      description,
+      open: style !== 'current',
+      studio: style !== 'current',
+      items: furnished(style),
+    }
+    return style === 'boho' ? withNook(layout) : layout
+  })
 }
 
 export function inFloor(x, z) {

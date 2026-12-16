@@ -98,6 +98,18 @@ const maps = {
     },
     3,
   ),
+  stone: texture(
+    256,
+    (g, s) => {
+      g.fillStyle = '#fffdfa'
+      g.fillRect(0, 0, s, s)
+      for (let i = 0; i < 5400; i++) {
+        g.fillStyle = i % 2 ? '#8769571a' : '#a48e720d'
+        g.fillRect(random() * s, random() * s, random() * 1.9, 1)
+      }
+    },
+    2,
+  ),
   contact: texture(128, (g, s) => {
     const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
     grad.addColorStop(0, '#341806aa')
@@ -220,4 +232,80 @@ export function batch(root) {
     root.add(mesh)
   }
   return root
+}
+
+export function rod(p, a, b, r, m) {
+  const start = new T.Vector3(...a),
+    end = new T.Vector3(...b)
+  const center = start.clone().lerp(end, 0.5)
+  const shaft = cyl(p, center.x, center.y, center.z, r, start.distanceTo(end), m)
+  shaft.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), end.sub(start).normalize())
+  return shaft
+}
+export function bend(p, points, r, m, closed = false) {
+  const geo = shape(
+    'tube' + JSON.stringify([points, r, closed]),
+    () =>
+      new T.TubeGeometry(
+        new T.CatmullRomCurve3(
+          points.map((v) => new T.Vector3(...v)),
+          closed,
+        ),
+        36,
+        r,
+        8,
+        closed,
+      ),
+  )
+  return mesh(p, geo, m, 0, 0, 0)
+}
+export function foliage(p, x, y, z, trail = false) {
+  const g = group(p, x, y, z)
+  cyl(g, 0, 0.061, 0, 0.074, 0.122, trail ? '#cfad76' : '#fff9ee', 0.86)
+  cyl(g, 0, 0.122, 0, 0.067, 0.005, '#50442d')
+  for (let i = 0; i < 17; i++) {
+    const leaf = group(g, 0, 0.13, 0)
+    leaf.rotation.y = i * 2.4
+    sphere(
+      leaf,
+      0,
+      0.084 - i * 0.003,
+      0.059,
+      0.054,
+      0.19,
+      0.018,
+      ['#41612d', '#789338', '#98a64a'][i % 3],
+    ).rotation.x = 0.48 + i * 0.059
+  }
+  if (!trail) return
+  for (let j = 0; j < 3; j++) {
+    const stem = group(g, (j - 1) * 0.052, 0.15, 0)
+    const length = [0.51, 0.78, 0.38][j]
+    bend(
+      stem,
+      [
+        [0, 0, 0],
+        [0, 0.02, 0.13],
+        [0, -0.1, 0.2],
+        [0.017, -length * 0.74, 0.21],
+        [-0.013, -length, 0.22],
+      ],
+      0.003,
+      '#53612e',
+    )
+    for (let i = 0; i < length * 19; i++) {
+      const s = i % 2 ? 1 : -1
+      const leaf = sphere(
+        stem,
+        s * 0.023,
+        -i * 0.052,
+        0.207,
+        0.057,
+        0.087,
+        0.021,
+        ['#538036', '#8fa339', '#738837'][i % 3],
+      )
+      leaf.rotation.set(-0.2, i * 0.56, s * -0.76)
+    }
+  }
 }

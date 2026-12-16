@@ -42,6 +42,8 @@ import { Viewer } from './viewer.js'
 import {
   upgradeRooms,
   withOffice,
+  withNook,
+  nookViews,
   officeRoom,
   studioViews,
   catalog,
@@ -224,12 +226,19 @@ for (const b of $('#walkpad').children) {
 }
 const roomName = (r) => (r.i === officeRoom && layout().studio ? 'Office & gym' : r.name)
 const angles = $('#angles')
-angles.innerHTML = studioViews
-  .map(([name], i) => button('angle:' + i, name, '', 'View · ' + name))
-  .join('')
+function roomViews() {
+  if (viewer.room === officeRoom && layout().studio) return studioViews
+  if (viewer.room === 1 && layout().nook) return nookViews
+  return []
+}
 function syncRoom() {
   $('[data-act=rooms]').textContent = roomName(rooms[viewer.room])
-  angles.hidden = !(layout().studio && viewer.room === officeRoom && [0, 2, 5].includes(viewer.mode))
+  const views = roomViews()
+  angles.hidden = !views.length || ![0, 2, 5].includes(viewer.mode)
+  if (!angles.hidden)
+    angles.innerHTML = views
+      .map(([name], i) => button('angle:' + i, name, '', 'View · ' + name))
+      .join('')
 }
 function labels(list) {
   $('#labels').innerHTML = list
@@ -456,6 +465,15 @@ function layouts() {
       .join('') +
     '</div>' +
     rule +
+    (layout().nook || state.active === 0
+      ? button(
+          'nook',
+          layout().nook ? 'View dining nook' : 'Try new kitchen on a copy',
+          '',
+          '',
+          'outline',
+        )
+      : '') +
     button(
       'studio',
       layout().studio ? 'Explore office & gym' : 'Try office & gym on a copy',
@@ -750,27 +768,32 @@ function action(name, value) {
     case 'hideLeft':
       hideLeft()
       break
-    case 'studio':
-      if (!layout().studio) {
+    case 'nook':
+    case 'studio': {
+      const dining = name === 'nook'
+      if (!layout()[name]) {
         startEdit()
-        const l = withOffice(structuredClone(layout()))
-        l.name = 'Office + gym'
+        const l = (dining ? withNook : withOffice)(structuredClone(layout()))
+        l.name = dining ? 'Bright boho' : 'Office + gym'
         l.description = 'Based on ' + clean(layout().name)
         state.active = state.layouts.push(l) - 1
         viewer.load(l)
         save()
-        toast('Created a copy with the office & gym')
+        toast(dining ? 'Created a copy with the new kitchen' : 'Created a copy with the office & gym')
       }
-      changeView(0, officeRoom)
+      if (dining) changeView(5, 1)
+      else changeView(0, officeRoom)
       break
+    }
     case 'angle': {
-      const [, x, z] = studioViews[n]
+      const view = roomViews()[n]
+      const [, x, z] = view
       if (!viewer.allowed(x, z)) {
         toast('Furniture is blocking this viewpoint')
         break
       }
-      if (m === 0) changeView(5, officeRoom)
-      viewer.studioView(n)
+      if (m === 0) changeView(5, r)
+      viewer.viewpoint(view)
       break
     }
     case 'layout':
@@ -914,6 +937,7 @@ function action(name, value) {
       dialog(
         'Exploring Apt Manaíra',
         '<h3>Appearance</h3><p>Use the half-filled circle to choose System, Light or Dark. The sun and moon button changes the lighting inside the flat.</p>' +
+          '<h3>Dining nook</h3><p>In Light boho, choose View dining nook from Layouts. Switch between the table, coffee station and sink. Add another coffee station from Kitchen in the catalog.</p>' +
           '<h3>Office &amp; gym</h3><p>Choose Office &amp; gym in the room menu. Entry, Desk, TV wall and Door take you inside. In 3D, use Add furniture to mix Gym and Office pieces.</p>' +
           '<h3>Building</h3><p>Orbit the tower or choose Street. Pick a floor to hide the levels above it. Floor 4 contains your current layout. G reveals the garage. Other homes, parking spaces and streets are estimates. Use Surroundings in the flat to show or hide the street outside.</p>' +
           '<h3>3D view and plan</h3><p>Drag empty space to orbit. Shift-drag or right-drag to pan. Scroll or pinch to zoom. Choose a room above to focus on it.</p><h3>Walk through</h3><p>Choose First person or Third person. Drag to look, then use WASD, arrow keys or tap a clear spot on the floor. Press Esc to return.</p><h3>Try a remodel</h3><p>Open Layouts to compare the existing wall with two open kitchen ideas. Drag furniture to move it. Select a piece to change its finish or size. This browser saves edits automatically.</p>' +

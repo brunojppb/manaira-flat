@@ -1,3 +1,4 @@
+import { passThrough, backsplash } from './nook.js'
 import * as T from 'three'
 import { survey, wallsFor, segments } from './plan.js'
 import { group, mesh, mat, box, cyl, wood, shade, sphere } from './materials.js'
@@ -23,7 +24,7 @@ function windowFrame(p, x, y, width, h, door = false) {
   if (width > 0.65) box(p, x, y, 0, 0.037, h, 0.05, frame)
   if (!door) box(p, x, y - h / 2, 0, width + 0.06, 0.052, 0.306, '#e2ccb0')
 }
-function wall(parent, w, cut) {
+function wall(parent, w, cut, nook) {
   const g = group(parent, w.vertical ? w.k : 0, 0, w.vertical ? 0 : w.k)
   if (w.vertical) g.rotation.y = -Math.PI / 2
   const h = cut ? (w.edge ? 0.18 : 0.53) : H
@@ -40,7 +41,7 @@ function wall(parent, w, cut) {
     const x = (a + b) / 2,
       l = b - a
     if (top <= bottom || l < 0.001) return
-    const tiled = [575, 767].includes(w.id)
+    const tiled = w.id === 767 || (w.id === 575 && !nook)
     box(g, x, (top + bottom) / 2, 0, l, top - bottom, w.t, tiled ? '#eeebdf' : plaster)
     if (!cut && tiled) tileFace(a, b, bottom, top)
     if (bottom === 0) {
@@ -73,7 +74,15 @@ function wall(parent, w, cut) {
           wood('#89522c'),
         )
       box(g, x, height, 0, width, 0.059, w.t + 0.045, wood('#89522c'))
-      if (w.id === 260) {
+      if (w.id === 260 && nook) {
+        box(g, x, height / 2, 0, width - 0.04, height, 0.055, '#fff4e5')
+        for (const y of [0.56, 1.47]) {
+          box(g, x, y, -0.031, width - 0.174, 0.746, 0.014, '#e2caae', 0.006)
+          box(g, x, y, -0.04, width - 0.209, 0.711, 0.012, '#fff6ea', 0.005)
+        }
+        box(g, x + 0.25, 1, -0.054, 0.04, 0.157, 0.054, '#b48a58', 0.009)
+        box(g, x + 0.194, 1, -0.089, 0.151, 0.025, 0.025, '#86603d', 0.01)
+      } else if (w.id === 260) {
         box(g, x, height / 2, 0, width - 0.04, height, 0.055, wood())
         box(g, x + 0.25, 1, 0.049, 0.13, 0.029, 0.074, frame)
       }
@@ -81,7 +90,7 @@ function wall(parent, w, cut) {
   }
   return g
 }
-export function building(open, studio = false) {
+export function building(open, studio = false, nook = false) {
   const g = group()
   const floor = slab(g, -0.185, 0.181, wood('#986844'))
   const finish = slab(g, -0.005, 0.006, mat('#fff', open ? 'oak' : 'tile'))
@@ -114,30 +123,34 @@ export function building(open, studio = false) {
   const axes = wallsFor(open)
   axes.find((w) => w.id === 82).b = 1.735
   axes.find((w) => w.id === 137).a = 1.735
-  const parts = axes.map((w) => ({ w, full: wall(g, w, false), low: wall(g, w, true) }))
+  const parts = axes.map((w) => ({ w, full: wall(g, w, false, nook), low: wall(g, w, true, nook) }))
   if (studio) for (const { w, full } of parts) studioFinish(w.id, full)
+  if (nook) backsplash(parts.find(({ w }) => w.id === 575).full)
   const hanging = group(g)
   if (open) {
     box(g, -4.14, 0.52, -0.789, 2.08, 1.04, 0.17, '#f6dfc3')
-    box(g, -4.14, 1.052, -0.789, 2.15, 0.061, 0.32, wood('#e8c696'), 0.02)
-    for (const x of [-4.94, -4.16, -3.37]) cyl(hanging, x, 2.206, -0.59, 0.012, 0.54, '#bb8943')
-    box(hanging, -4.15, 1.936, -0.59, 1.88, 0.06, 0.243, wood(), 0.017)
-    box(hanging, -4.15, 1.9, -0.59, 1.77, 0.02, 0.17, mat('#fff1ae', 'glow'))
-    for (const x of [-4.76, -3.59]) {
-      plant(hanging, x, 1.96, -0.59, 0.285, '#f5dcad')
-      for (let j = 0; j < 3; j++) {
-        for (let i = 0; i < 7 - j; i++) {
-          const u = x + (j - 1) * 0.083 + Math.sin(i * 2 + j) * 0.037
-          sphere(
-            hanging,
-            u,
-            2.045 - i * 0.05,
-            -0.445,
-            0.067,
-            0.089,
-            0.041,
-            i % 2 ? '#60802e' : '#889932',
-          ).rotation.z = Math.sin(i * 3 + j)
+    if (nook) passThrough(g, hanging)
+    else {
+      box(g, -4.14, 1.052, -0.789, 2.15, 0.061, 0.32, wood('#e8c696'), 0.02)
+      for (const x of [-4.94, -4.16, -3.37]) cyl(hanging, x, 2.206, -0.59, 0.012, 0.54, '#bb8943')
+      box(hanging, -4.15, 1.936, -0.59, 1.88, 0.06, 0.243, wood(), 0.017)
+      box(hanging, -4.15, 1.9, -0.59, 1.77, 0.02, 0.17, mat('#fff1ae', 'glow'))
+      for (const x of [-4.76, -3.59]) {
+        plant(hanging, x, 1.96, -0.59, 0.285, '#f5dcad')
+        for (let j = 0; j < 3; j++) {
+          for (let i = 0; i < 7 - j; i++) {
+            const u = x + (j - 1) * 0.083 + Math.sin(i * 2 + j) * 0.037
+            sphere(
+              hanging,
+              u,
+              2.045 - i * 0.05,
+              -0.445,
+              0.067,
+              0.089,
+              0.041,
+              i % 2 ? '#60802e' : '#889932',
+            ).rotation.z = Math.sin(i * 3 + j)
+          }
         }
       }
     }
@@ -193,6 +206,9 @@ export function building(open, studio = false) {
     },
     dispose() {
       for (const s of [floor, finish, ceiling]) s.geometry.dispose()
+      g.traverse((m) => {
+        if (m.isInstancedMesh) m.dispose()
+      })
       for (const geom of floorPatches) geom.dispose()
     },
   }

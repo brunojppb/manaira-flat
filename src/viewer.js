@@ -6,6 +6,7 @@ import { furniture } from './furniture.js'
 import { group, box, sphere, mat, cyl } from './materials.js'
 import {
   officeRoom,
+  nookViews,
   studioViews,
   mounted,
   floorCoverings,
@@ -206,14 +207,15 @@ export class Viewer {
     this.allowed = navigable(layout)
     this.clearance = navigable(layout, true)
     this.path = []
-    if (this.open !== layout.open || this.studio !== layout.studio) {
+    if (this.open !== layout.open || this.studio !== layout.studio || this.nook !== layout.nook) {
       if (this.house) {
         this.scene.remove(this.house.g)
         this.house.dispose()
       }
       this.open = layout.open
       this.studio = layout.studio
-      this.house = building(layout.open, layout.studio)
+      this.nook = layout.nook
+      this.house = building(layout.open, layout.studio, layout.nook)
       this.scene.add(this.house.g)
     }
     for (const g of this.objects) release(g)
@@ -241,8 +243,7 @@ export class Viewer {
     } else position(this.objects[i], o)
     this.select(i)
   }
-  studioView(index) {
-    const [, x, z, look, tilt] = studioViews[index]
+  viewpoint([, x, z, look, tilt]) {
     this.person.set(x, 0, z)
     this.look = look
     this.tilt = tilt
@@ -267,16 +268,18 @@ export class Viewer {
     this.zoom = 1
     this.pitch = 0.86
     this.yaw = -0.62
-    const { bounds, spot } = rooms[this.room]
+    const bounds = this.roomBounds()
+    const { spot } = rooms[this.room]
     const [x, z] = center(bounds)
     this.target.set(x, this.room ? 1 : 0.67, z)
     this.person.set(spot[0], 0, spot[1])
     this.look = spot[2]
     this.tilt = this.room === 0 || this.room === 1 ? -0.22 : -0.15
+    if (this.diningView) this.viewpoint(nookViews[0])
     if (this.layout.studio && this.room === officeRoom) {
       this.yaw = -2.42
       this.pitch = 0.68
-      this.studioView(0)
+      this.viewpoint(studioViews[0])
     }
     if (this.surroundings && rooms[this.room].name === 'Balcony') {
       this.look = -2.59
@@ -314,6 +317,15 @@ export class Viewer {
     }
     this.path = []
     this.pending = true
+  }
+  get diningView() {
+    return this.layout.nook && this.mode === 5 && this.room <= 1
+  }
+  roomBounds() {
+    const bounds = rooms[this.room].bounds
+    // Include the coffee cabinet on the hall side of the dining area.
+    if (this.layout.nook && this.room === 1) return [bounds[0], bounds[1], -1.87, bounds[3]]
+    return bounds
   }
   setMode(mode, room = this.room) {
     this.action = null
@@ -359,7 +371,7 @@ export class Viewer {
     this.base.visible = !inside && !!room
     let bounds
     if (!inside && room) {
-      bounds = rooms[room].bounds
+      bounds = this.roomBounds()
       const [x, z, u, v] = bounds
       this.renderer.clippingPlanes = [
         new T.Plane(new V(1, 0, 0), -x + 0.13),
@@ -394,7 +406,7 @@ export class Viewer {
       cam.position.setFromSphericalCoords(23, Math.PI / 2 - p, a).add(this.target)
       cam.lookAt(this.target)
       cam.updateMatrixWorld()
-      const [x, z, u, v] = rooms[room].bounds
+      const [x, z, u, v] = this.roomBounds()
       const bw = u - x,
         bd = v - z
       const dx = Math.abs(Math.cos(a)),
@@ -432,6 +444,7 @@ export class Viewer {
       cam.aspect = w / h
       const studio = this.layout.studio && room === officeRoom
       cam.fov = mode === 3 ? 61 : w < h ? (studio ? 94 : 82) : studio ? 75 : 70
+      if (this.diningView && w < h) cam.fov = 91
       cam.updateProjectionMatrix()
       cam.position.copy(this.person)
       cam.position.y = mode === 2 ? 1.2 : 1.59
@@ -633,7 +646,7 @@ export class Viewer {
         if (!pos || !a.floor) return
         const x = a.origin.x + pos.x - a.floor.x,
           z = a.origin.z + pos.z - a.floor.z
-        const [aX, aZ, bX, bZ] = rooms[this.room].bounds
+        const [aX, aZ, bX, bZ] = this.roomBounds()
         if (inFloor(x, z) && x >= aX && x <= bX && z >= aZ && z <= bZ) {
           Object.assign(this.layout.items[a.hit], { x, z })
           this.refresh(a.hit)

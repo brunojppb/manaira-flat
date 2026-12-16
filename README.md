@@ -19,7 +19,7 @@
   <img src="previews/editor.png" alt="Light boho in the 3D editor, with the layout picker on the left and the furniture catalog on the right" width="100%">
 </picture>
 
-**What changes if we open the kitchen wall and keep the window?** Start in **Light boho**, switch to **First person**, then choose **Existing flat** in Layouts. From the same spot, compare the view across the dining table and the path into the kitchen.
+**What changes if we open the kitchen wall and keep the window?** In **Light boho**, choose **Layouts → View dining nook**. Switch between **Table**, **Coffee station** and **Sink** to explore the new kitchen. Select **Existing flat** in Layouts to compare the original opening.
 
 <table>
   <tr>
@@ -83,6 +83,12 @@ Use the Node version pinned in [mise.toml](mise.toml). Run `npm ci` and `npm run
 </details>
 
 ## Take a tour
+
+### Bright boho kitchen
+
+The oak coffee cabinet carries its own shelves on a cream back panel, so the hallway stays open. In **3D view**, choose **Living & dining** to reposition the cabinet, espresso machine, kettle and shelves as a unit. Find another under **Add furniture → Kitchen → Coffee station**.
+
+If you've edited the original Light boho kitchen or dining furniture, choose **Layouts → Try new kitchen on a copy**. The copy keeps the rest of your layout. Your original stays available alongside it.
 
 ### Office & gym
 

@@ -25,6 +25,7 @@ The browser loads [index.html](index.html) and [src/main.js](src/main.js) throug
 | [src/streetscape.js](src/streetscape.js) | Builds the open garage, entrance, lift lobby, streets, vehicles, greenery and neighboring blocks. Batches static primitives by geometry and material. |
 | [src/materials.js](src/materials.js) | Generates canvas textures, caches geometries and materials, and provides primitive helpers. Avoid mutating a cached material for just one object. |
 | [src/furniture.js](src/furniture.js) | Builds each piece in local coordinates. The scene and catalog thumbnails share this factory. |
+| [src/nook.js](src/nook.js) | Builds the movable coffee station, dining accessories, inset sink, tiled backsplash and hanging shelf. |
 | [src/studio.js](src/studio.js) | Models the office and gym furniture, equipment and fixed finishes. The mirror uses a live reflection on supported eye-level cameras and a plain surface for previews. |
 | [src/viewer.js](src/viewer.js) | Owns the renderer, cameras, room clipping, lights, object picking, drag gestures, walking, avatar, selection outline and thumbnail rendering. |
 | [src/main.js](src/main.js) | Handles `data-act` events, panels, active layout, selection, history, persistence and PNG export. |
@@ -55,6 +56,12 @@ Entering a preset name in a prompt targets the shipped defaults. A saved browser
 - **One layout** — Pass the color to the appropriate `item()` in `furnished(style)`. Light boho uses `boho`, Terracotta uses `clay`, and Existing flat uses `current`.
 - **New pieces** — Set the default in `catalog`. An explicit color in a preset overrides that default. The editor swatches live in `colors` in [src/main.js](src/main.js).
 - **Material** — Look for `cloth(c)`, `wood(c)` or fixed details in [src/furniture.js](src/furniture.js). A global texture change affects every piece using that texture.
+
+### Light boho kitchen
+
+`withNook()` in [src/plan.js](src/plan.js) applies the bright kitchen to Light boho. The layout's `nook` flag controls fixed finishes. Each original dining piece also carries its own `nook` flag for rendering and duplication. The freestanding coffee station is one catalog item. Keep its backing and shelves together when moving it. Preserve the kitchen window on wall 575.
+
+`upgradeRooms()` checks the previous furniture against `kitchenItems()` and `diningItems(false)` before upgrading the first preset. Keep those baselines stable. Test the aisle, all three camera positions in `nookViews` and migration with [the kitchen tests](test/nook.test.js).
 
 ### Office and gym
 
