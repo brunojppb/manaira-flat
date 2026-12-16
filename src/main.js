@@ -1,6 +1,12 @@
 import './style.css'
 import {
   createElement,
+  Building2,
+  Trees,
+  House,
+  MapPin,
+  SquareParking,
+  PanelTop,
   Layers,
   SlidersHorizontal,
   Contrast,
@@ -30,11 +36,19 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide'
+import { home, levels, bays, ground, midZ, coreX } from './site.js'
+import { Vector3 } from 'three'
 import { Viewer } from './viewer.js'
 import { catalog, presets, rooms, center, item, survey } from './plan.js'
 
 const $ = (s) => document.querySelector(s)
 const icons = {
+  Building2,
+  Trees,
+  House,
+  MapPin,
+  SquareParking,
+  PanelTop,
   Layers,
   SlidersHorizontal,
   Contrast,
@@ -81,6 +95,7 @@ const title = (text, close = 'close') =>
 const rule = '<hr class="rule">'
 const clean = (s) => s.replace(/[<>&"']/g, '')
 const modes = ['3D view', 'Plan', 'Seated', 'Webcam', 'Third person', 'First person']
+
 const hints = [
   'Drag to orbit · Scroll to zoom · Select furniture to edit',
   'Select a room to focus · Drag furniture to move',
@@ -148,6 +163,7 @@ const themes = $('#themes')
 
 function applyTheme(preference) {
   root.dataset.preference = preference
+  if (document.body.classList.contains('scenery')) viewer.pending = true
   const system = systemTheme.matches ? 'dark' : 'light'
   root.dataset.theme = preference === 'system' ? system : preference
   root.style.colorScheme = root.dataset.theme
@@ -175,7 +191,11 @@ themes.addEventListener('click', (event) => {
 themes.addEventListener('toggle', () => {
   if (themes.matches(':popover-open')) themes.querySelector('[aria-pressed="true"]').focus()
 })
-$('nav').innerHTML = modes.map((m, i) => button('mode:' + i, m)).join('')
+$('nav').innerHTML =
+  '<button data-act="mode:-1" title="Building" aria-label="Building">' +
+  icon('Building2') +
+  '<span>Building</span></button>' +
+  modes.map((m, i) => button('mode:' + i, m)).join('')
 $('#walkpad').innerHTML = ['Up', 'Left', 'Down', 'Right']
   .map((a) => button('walk', '', 'Arrow' + a, a))
   .join('')
@@ -213,26 +233,122 @@ const viewer = new Viewer(canvas, {
   save,
   startEdit,
   pick,
+  pin,
+  top: (active) => $('[data-act=top]').setAttribute('aria-pressed', String(active)),
   silhouette,
   labels,
   presenting: () => presenting,
   insets: () => [left.hidden ? 0 : left.offsetWidth + 20, right.hidden ? 0 : right.offsetWidth + 20],
 })
+$('main').addEventListener('transitionend', (e) => {
+  if (e.target === $('main') && viewer.surroundings) viewer.pending = true
+})
 viewer.load(layout())
+try {
+  viewer.surroundings = localStorage.getItem('manaira-surroundings') === 'on'
+} catch {}
+function context() {
+  $('#context').setAttribute('aria-pressed', String(viewer.surroundings))
+  document.body.classList.toggle('scenery', viewer.surroundings && viewer.mode !== 1 && !viewer.outside)
+  viewer.pending = true
+}
+$('#floors').innerHTML =
+  [...levels]
+    .reverse()
+    .map((n) =>
+      button(
+        'floor:' + n,
+        String(n),
+        '',
+        n === home ? 'Floor 4 · Your flat' : 'Floor ' + n,
+        n === home ? 'home' : '',
+      ),
+    )
+    .join('') + button('floor:0', 'G', '', 'Ground floor parking')
+
+const place = bays.find((b) => b.featured)
+function pin(camera) {
+  const { view, level, top, yaw, pitch, zoom } = viewer.tower
+  const parking = view === 'garage'
+  const front = Math.sin(yaw) > 0.04
+  const balcony = Math.cos(yaw) > 0.08
+  const point = parking
+    ? new Vector3(place.x, ground + 0.08, place.z)
+    : front
+      ? new Vector3(3.1, 1.6, midZ)
+      : balcony
+        ? new Vector3(-4.5, 1.15, 5.2)
+        : new Vector3(-3.8, 1.91, -3.65)
+  const el = $('#pin')
+  const lift = $('#lift')
+  el.hidden = true
+  lift.hidden = true
+  function anchor(b, p) {
+    p.project(camera)
+    const x = ((1 + p.x) * viewer.width) / 2,
+      y = ((1 - p.y) * viewer.height) / 2
+    if (Math.abs(p.z) > 1 || x < 4 || x > viewer.width - 4 || y < 78 || y > viewer.height - 86) return
+    b.hidden = false
+    b.style.left = x + 'px'
+    b.style.top = y + 'px'
+    b.classList.toggle('reverse', b === lift ? x > 125 : x > viewer.width - (parking ? 155 : 197))
+  }
+  if (parking && zoom < 1.4) {
+    anchor(el, point)
+    anchor(lift, new Vector3(coreX, ground + 2.5, midZ + 2))
+  } else if (level === null && !top && pitch < 1.2 && (front || Math.abs(Math.cos(yaw)) > 0.44)) {
+    anchor(el, point)
+  }
+}
+function siteView(view, level = view === 'cut' ? home : view === 'garage' ? 0 : null) {
+  viewer.tower.choose(view, level)
+  viewer.pending = true
+  const cut = view === 'cut',
+    garage = view === 'garage'
+  const top = $('[data-act=top]')
+  top.hidden = view === 'street'
+  viewer.events.top(viewer.tower.top)
+  for (const b of $('#siteViews').children)
+    b.setAttribute('aria-pressed', String(b.dataset.act === 'site:' + view))
+  for (const b of $('#floors').children)
+    b.setAttribute('aria-pressed', String(b.dataset.act === 'floor:' + level))
+  $('#pin').classList.toggle('below', garage)
+  $('#pin').textContent = garage ? 'Sample bay' : '4 · Your flat'
+  const [heading, caption] = garage
+    ? ['Ground floor', '18 bays · Sample allocation']
+    : cut
+      ? ['Floor ' + level, level === home ? 'Your flat · Street side' : 'Two illustrative flats']
+      : [view === 'street' ? 'Street view' : 'Whole building', '9 floors · 18 flats']
+  $('#siteInfo').innerHTML = '<strong>' + heading + '</strong><small>' + caption + '</small>'
+  $('#hint').textContent = matchMedia('(pointer:coarse)').matches
+    ? 'Drag to orbit · Pinch to zoom'
+    : 'Drag to orbit · Scroll to zoom · Select a floor to reveal it'
+}
 function changeView(m, r = viewer.room) {
   close()
   hideLeft()
+  const outside = m === -1
+  if (outside) r = 0
   viewer.setMode(m, r)
+  document.body.classList.toggle('outside', outside)
+  $('#site').hidden = !outside
+  $('#room').hidden = outside
+  $('#context').hidden = outside || m === 1
+  $('[data-act=enter]').hidden = !outside
+  $('[data-act=top]').hidden = !outside
+  context()
+  if (outside) siteView('tower')
   document.body.classList.toggle('inside', m > 1)
   document.body.classList.toggle('plan', m === 1)
   $('nav')
     .querySelectorAll('button')
-    .forEach((b, i) => b.setAttribute('aria-pressed', String(m === i)))
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.act === 'mode:' + m)))
   $('[data-act=rooms]').textContent = rooms[r].name
   $('#toolbar').hidden = m > 1
   for (const a of ['ccw', 'cw']) $('[data-act=' + a + ']').disabled = m === 1
   $('#walkpad').hidden = m < 4
   $('.silhouette').hidden = m !== 3 || !showSilhouette
+  if (outside) return
   $('#hint').textContent = matchMedia('(pointer:coarse)').matches
     ? m < 2
       ? 'Drag to explore · Pinch to zoom · Tap furniture to edit'
@@ -516,8 +632,7 @@ function dialog(heading, body, accept, fn) {
     }
 }
 function download() {
-  viewer.updateCamera()
-  viewer.renderer.render(viewer.scene, viewer.camera)
+  viewer.render()
   const c = document.createElement('canvas')
   c.width = canvas.width
   c.height = canvas.height
@@ -526,7 +641,12 @@ function download() {
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.drawImage(canvas, 0, 0)
   const a = document.createElement('a')
-  a.download = 'Manaira - ' + layout().name + ' - ' + modes[viewer.mode] + '.png'
+  a.download =
+    'Manaira - ' +
+    layout().name +
+    ' - ' +
+    (viewer.outside ? viewer.tower.view : modes[viewer.mode]) +
+    '.png'
   a.href = c.toDataURL()
   a.click()
 }
@@ -544,6 +664,43 @@ function action(name, value) {
     r = viewer.room
   if (name !== 'rooms') roomMenu(false)
   switch (name) {
+    case 'context':
+      viewer.surroundings = !viewer.surroundings
+      context()
+      try {
+        localStorage.setItem('manaira-surroundings', viewer.surroundings ? 'on' : 'off')
+      } catch {}
+      break
+    case 'site':
+      siteView(value)
+      break
+    case 'floor':
+      siteView(n === 0 ? 'garage' : 'cut', n)
+      break
+    case 'lobby':
+      viewer.tower.target.set(coreX, ground + 1, midZ)
+      viewer.tower.zoom = 3.1
+      viewer.tower.yaw = 2.49
+      viewer.tower.pitch = 0.73
+      viewer.tower.top = false
+      viewer.events.top(false)
+      viewer.pending = true
+      break
+    case 'locate':
+      if (viewer.tower.level === 0) {
+        viewer.tower.target.set(place.x, ground + 0.5, place.z)
+        viewer.tower.zoom = 2.25
+        viewer.pending = true
+      } else siteView('cut')
+      break
+    case 'top':
+      viewer.tower.top = !viewer.tower.top
+      viewer.events.top(viewer.tower.top)
+      viewer.pending = true
+      break
+    case 'enter':
+      changeView(0, 0)
+      break
     case 'mode':
       changeView(n)
       break
@@ -661,11 +818,15 @@ function action(name, value) {
       break
     case 'ccw':
     case 'cw':
-      viewer.yaw += ((name === 'cw' ? 1 : -1) * Math.PI) / 4
+      if (viewer.outside && viewer.tower.top) {
+        viewer.leaveTopView()
+      }
+      viewer.orbit.yaw += ((name === 'cw' ? 1 : -1) * Math.PI) / 4
       viewer.pending = true
       break
     case 'reset':
       viewer.reset()
+      if (viewer.outside) viewer.events.top(false)
       break
     case 'plus':
     case 'minus':
@@ -699,6 +860,7 @@ function action(name, value) {
       dialog(
         'Exploring Apt Manaíra',
         '<h3>Appearance</h3><p>Use the half-filled circle to choose System, Light or Dark. The sun and moon button changes the lighting inside the flat.</p>' +
+          '<h3>Building</h3><p>Orbit the tower or choose Street. Pick a floor to hide the levels above it. Floor 4 contains your current layout. G reveals the garage. Other homes, parking spaces and streets are estimates. Use Surroundings in the flat to show or hide the street outside.</p>' +
           '<h3>3D view and plan</h3><p>Drag empty space to orbit. Shift-drag or right-drag to pan. Scroll or pinch to zoom. Choose a room above to focus on it.</p><h3>Walk through</h3><p>Choose First person or Third person. Drag to look, then use WASD, arrow keys or tap a clear spot on the floor. Press Esc to return.</p><h3>Try a remodel</h3><p>Open Layouts to compare the existing wall with two open kitchen ideas. Drag furniture to move it. Select a piece to change its finish or size. This browser saves edits automatically.</p>' +
           rule +
           '<p>The IFC supplies the slab area, walls and openings. Furniture, finishes, the balcony and the partition between the kitchen and bathroom are approximations. The kitchen opening is a design study.</p>',
@@ -726,7 +888,7 @@ document.addEventListener('keydown', (e) => {
     else changeView(0, viewer.mode ? viewer.room : 0)
   } else if ((e.ctrlKey || e.metaKey) && k === 'z') {
     e.preventDefault()
-    history(!e.shiftKey)
+    if (!viewer.outside) history(!e.shiftKey)
   } else if (['INPUT', 'SELECT'].includes(e.target.tagName)) return
   else if (
     viewer.mode >= 4 &&

@@ -20,12 +20,21 @@ The browser loads [index.html](index.html) and [src/main.js](src/main.js) throug
 | [src/survey.json](src/survey.json) | Generated floor polygon, wall axes, openings, slab area and height. Treat this as the original measurement record. |
 | [src/plan.js](src/plan.js) | Room bounds and viewpoints, wall adjustments, furniture catalog, presets, rotated footprints, collision checks and routes. This module runs in Node tests without a DOM. |
 | [src/building.js](src/building.js) | Constructs the slab, ceiling, walls, windows, doors, balcony and fixed kitchen details. Selects full or cutaway walls by view and orbit angle. |
+| [src/site.js](src/site.js) | Defines estimated plot boundaries, tower heights, visible layers and parking positions in local metres. Floor four is at Y = 0. The street is on +X and the balcony faces +Z. |
+| [src/tower.js](src/tower.js) | Generates the residential wings, roof, circulation core and illustrative cutaways. Owns exterior cameras, sky and lighting. |
+| [src/streetscape.js](src/streetscape.js) | Builds the open garage, entrance, lift lobby, streets, vehicles, greenery and neighboring blocks. Batches static primitives by geometry and material. |
 | [src/materials.js](src/materials.js) | Generates canvas textures, caches geometries and materials, and provides primitive helpers. Avoid mutating a cached material for just one object. |
 | [src/furniture.js](src/furniture.js) | Builds each piece in local coordinates. The scene and catalog thumbnails share this factory. |
 | [src/viewer.js](src/viewer.js) | Owns the renderer, cameras, room clipping, lights, object picking, drag gestures, walking, avatar, selection outline and thumbnail rendering. |
 | [src/main.js](src/main.js) | Handles `data-act` events, panels, active layout, selection, history, persistence and PNG export. |
 | [src/style.css](src/style.css) | Defines the UI theme, responsive panels and touch controls. [public/logo.svg](public/logo.svg) is the brand mark and favicon. |
 | [tools/portable.js](tools/portable.js) | Inlines the built JS module, stylesheet, logo and font. It assumes one module and one stylesheet. Recheck that assumption before splitting bundles. |
+
+### Building and surroundings
+
+The viewer constructs a separate exterior scene on first use. Mode `-1` explores the site. The fourth-floor cutaway reuses the live flat and its active furniture. Other units use a simplified plan. In flat modes, `manaira-surroundings` controls a tinted background pass independently of layout history. Keep Plan isolated. Use `viewer.render()` for both display and export so the passes stay in sync.
+
+Keep the street address, map links, coordinates, building signage and original photos out of the app and repository. Use [the site tests](test/site.test.js) to check layer visibility and bay clearance. Check the tower, street, floor four and garage in both themes, then compare the balcony with Surroundings on and off. For README screenshots also capture **Building → Tower** and **Building → Street** at their default camera positions.
 
 ### Edit lifecycle
 

@@ -64,6 +64,21 @@
       <button class="float right switch" data-act="details" title="Details">
         <i data-i="SlidersHorizontal"></i><span>Details</span>
       </button>
+      <button id="context" class="float right" data-act="context" aria-pressed="false" title="Surroundings">
+        <i data-i="Trees"></i><span>Surroundings</span><b></b>
+      </button>
+      <div id="site" hidden>
+        <div id="siteViews" class="float" role="group" aria-label="Building views">
+          <button data-act="site:tower"><i data-i="Building2"></i>Tower</button>
+          <button data-act="site:street"><i data-i="MapPin"></i>Street</button>
+          <button data-act="site:cut"><i data-i="Layers"></i>Cutaway</button>
+          <button data-act="site:garage"><i data-i="SquareParking"></i>Garage</button>
+        </div>
+        <div id="floors" class="float right" role="group" aria-label="Reveal floors"></div>
+        <button class="pin" id="pin" data-act="locate"></button>
+        <button class="pin" id="lift" data-act="lobby" hidden>Lift lobby</button>
+        <div id="siteInfo" class="float left" role="status"></div>
+      </div>
       <div id="room" class="float">
         <button data-act="prev" title="Previous room"><i data-i="ChevronLeft"></i></button>
         <button data-act="rooms" aria-expanded="false"></button>
@@ -73,6 +88,7 @@
       <aside id="left" class="left float" hidden></aside>
       <aside id="right" class="right float" hidden></aside>
       <div id="toolbar" class="float">
+        <button data-act="top" aria-pressed="false" title="Top view" hidden><i data-i="PanelTop"></i></button>
         <button data-act="undo" title="Undo (⌘Z)"><i data-i="Undo2"></i></button>
         <button data-act="redo" title="Redo (⇧⌘Z)"><i data-i="Redo2"></i></button>
         <em></em>
@@ -82,6 +98,7 @@
         <button data-act="minus" title="Zoom out"><i data-i="Minus"></i></button>
         <button data-act="reset" title="Fit to view"><i data-i="Scan"></i></button>
         <button data-act="plus" title="Zoom in"><i data-i="Plus"></i></button>
+        <button class="primary" data-act="enter" hidden><i data-i="House"></i>Enter flat</button>
         <button class="primary" data-act="add" title="Add furniture">
           <i data-i="Plus"></i><span>Add furniture</span>
         </button>

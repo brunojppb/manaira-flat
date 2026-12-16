@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { Tower } from './tower.js'
+import { home } from './site.js'
 import { building } from './building.js'
 import { furniture } from './furniture.js'
 import { group, box, sphere, mat, cyl } from './materials.js'
@@ -59,22 +61,23 @@ function mannequin() {
   const limbs = []
   for (const side of [-1, 1]) {
     const x = side * 0.105
-    const hip=group(g,x,.83,0), shoulder=group(g,side*.218,1.33,0)
-    limbs.push({hip,shoulder,side})
-    cyl(hip,0,-.37,0,.091,.74,jeans,.8)
-    box(hip,0,-.755,-.037,.147,.134,.257,'#f2eade',.052)
-    sphere(shoulder,0,-.08,0,.159,.302,.173,shirt)
-    cyl(shoulder,0,-.35,0,.058,.34,skin,.81)
-    sphere(shoulder,0,-.542,0,.095,.159,.095,skin)
+    const hip = group(g, x, 0.83, 0),
+      shoulder = group(g, side * 0.218, 1.33, 0)
+    limbs.push({ hip, shoulder, side })
+    cyl(hip, 0, -0.37, 0, 0.091, 0.74, jeans, 0.8)
+    box(hip, 0, -0.755, -0.037, 0.147, 0.134, 0.257, '#f2eade', 0.052)
+    sphere(shoulder, 0, -0.08, 0, 0.159, 0.302, 0.173, shirt)
+    cyl(shoulder, 0, -0.35, 0, 0.058, 0.34, skin, 0.81)
+    sphere(shoulder, 0, -0.542, 0, 0.095, 0.159, 0.095, skin)
   }
-  g.userData.step=(angle)=>{
-    for(const {hip,shoulder,side} of limbs){
-      hip.rotation.x=angle*side
-      shoulder.rotation.x=-angle*side*.75
+  g.userData.step = (angle) => {
+    for (const { hip, shoulder, side } of limbs) {
+      hip.rotation.x = angle * side
+      shoulder.rotation.x = -angle * side * 0.75
     }
   }
-  box(g,0,.835,0,.389,.21,.25,jeans,.09)
-  cyl(g,0,1.125,0,.224,.55,shirt,.89).scale.z=.146
+  box(g, 0, 0.835, 0, 0.389, 0.21, 0.25, jeans, 0.09)
+  cyl(g, 0, 1.125, 0, 0.224, 0.55, shirt, 0.89).scale.z = 0.146
   sphere(g, 0, 1.345, 0, 0.49, 0.175, 0.291, shirt)
   cyl(g, 0, 1.426, 0, 0.066, 0.139, skin)
   sphere(g, 0, 1.584, 0, 0.237, 0.298, 0.265, skin)
@@ -83,6 +86,27 @@ function mannequin() {
 }
 export class Viewer {
   mode = 0
+  surroundings = false
+  get outside() {
+    return this.mode === -1
+  }
+  get contextVisible() {
+    return this.outside || (this.surroundings && this.mode !== 1)
+  }
+  get orbit() {
+    return this.outside ? this.tower : this
+  }
+  ensureTower() {
+    if (this.tower) return
+    this.tower = new Tower()
+    // A single screen-space tint softens the street without making its
+    // opaque surfaces bleed through one another or through the flat.
+    this.wash = new T.Scene()
+    this.tint = new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })
+    this.wash.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.tint))
+    this.screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
+    this.screen.position.z = 1
+  }
   room = 0
   yaw = -0.62
   pitch = 0.86
@@ -202,6 +226,12 @@ export class Viewer {
     this.pending = true
   }
   reset() {
+    if (this.outside) {
+      this.ensureTower()
+      this.tower.reset()
+      this.pending = true
+      return
+    }
     this.zoom = 1
     this.pitch = 0.86
     this.yaw = -0.62
@@ -211,6 +241,10 @@ export class Viewer {
     this.person.set(spot[0], 0, spot[1])
     this.look = spot[2]
     this.tilt = this.room === 0 || this.room === 1 ? -0.22 : -0.15
+    if (this.surroundings && rooms[this.room].name === 'Balcony') {
+      this.look = -2.59
+      this.tilt = -0.32
+    }
     if (this.mode >= 4 && !this.allowed(this.person.x, this.person.z)) {
       search: for (let radius = 0.1; radius < 6; radius += 0.1) {
         for (let a = 0; a < 6.28; a += 0.2) {
@@ -224,41 +258,67 @@ export class Viewer {
       }
     }
     if (this.mode === 2 && !this.room) {
-      const sofa = this.layout.items.find(o=>o.kind==='sofa')
-      if(sofa){
-        this.person.set(sofa.x+.15*Math.sin(sofa.rotation),0,sofa.z+.15*Math.cos(sofa.rotation))
-        this.look = sofa.rotation-Math.PI
+      const sofa = this.layout.items.find((o) => o.kind === 'sofa')
+      if (sofa) {
+        this.person.set(
+          sofa.x + 0.15 * Math.sin(sofa.rotation),
+          0,
+          sofa.z + 0.15 * Math.cos(sofa.rotation),
+        )
+        this.look = sofa.rotation - Math.PI
       }
     }
     if (this.mode === 3 && !this.room) {
-      const tv = this.layout.items.find(o=>o.kind==='tv')
-      if(tv){
-        this.person.set(tv.x+.32*Math.sin(tv.rotation),0,tv.z+.32*Math.cos(tv.rotation))
-        this.look=tv.rotation-Math.PI
+      const tv = this.layout.items.find((o) => o.kind === 'tv')
+      if (tv) {
+        this.person.set(tv.x + 0.32 * Math.sin(tv.rotation), 0, tv.z + 0.32 * Math.cos(tv.rotation))
+        this.look = tv.rotation - Math.PI
       }
     }
     this.path = []
     this.pending = true
   }
   setMode(mode, room = this.room) {
+    this.action = null
     this.mode = mode
     this.room = room
     this.keys.clear()
     this.select(-1)
     this.reset()
   }
+  leaveTopView() {
+    this.tower.top = false
+    this.tower.yaw = Math.PI / 2
+    this.tower.pitch = 1.55
+    this.events.top(false)
+  }
   adjustZoom(amount) {
-    this.zoom = limit(this.zoom * amount, 0.48, 7)
+    this.orbit.zoom = limit(this.orbit.zoom * amount, 0.48, 7)
     this.pending = true
   }
   updateCamera() {
     const { width: w, height: h, mode, room, evening } = this,
       inside = mode > 1,
       plan = mode === 1
-    this.camera = inside ? this.eye : this.ortho
-    this.house.update(mode, this.yaw, room ? rooms[room] : null)
-    this.world.visible = inside
-    this.backdrop.visible = !inside && !room && !plan
+    if (this.contextVisible) {
+      this.ensureTower()
+      this.tower.prepare(this.outside, inside, evening)
+    }
+    this.eye.far = this.contextVisible ? 180 : 75
+    if (this.outside) {
+      this.renderer.clippingPlanes = []
+      this.camera = this.tower.camera(w, h)
+      this.events.labels([])
+      this.events.pin(this.camera)
+      if (this.tower.level !== home) return
+    } else this.camera = inside ? this.eye : this.ortho
+    this.house.update(
+      this.outside ? (this.tower.top ? 1 : 0) : mode,
+      this.orbit.yaw,
+      room ? rooms[room] : null,
+    )
+    this.world.visible = inside && !this.surroundings
+    this.backdrop.visible = !this.outside && !inside && !room && !plan
     this.base.visible = !inside && !!room
     let bounds
     if (!inside && room) {
@@ -280,15 +340,16 @@ export class Viewer {
       g.visible =
         inside || (here && (o.kind !== 'print' || this.house.supports(o) || i === this.selected))
     }
-    this.scene.background = inside ? new T.Color(evening ? 0x38496b : 0xd8ecfa) : null
-    this.scene.fog = inside ? new T.Fog(this.scene.background, 7, 22) : null
-    this.shadow.visible = !inside && !plan && !room
+    this.scene.background = this.world.visible ? new T.Color(evening ? 0x38496b : 0xd8ecfa) : null
+    this.scene.fog = this.world.visible ? new T.Fog(this.scene.background, 7, 22) : null
+    this.shadow.visible = !this.outside && !inside && !plan && !room
     const { sun, fill } = this.lights
     fill.intensity = evening ? 1.31 : inside ? 2.23 : 1.92
     fill.color.set(evening ? 0xffc89a : 0xfffaf4)
     sun.color.set(evening ? 0xffb66c : 0xfff3e0)
     sun.intensity = evening ? 1.33 : 2.16
     this.avatar.visible = mode === 4
+    if (this.outside) return
     if (!inside) {
       const a = plan ? 0 : this.yaw,
         p = plan ? Math.PI * 0.5 - 0.00001 : this.pitch
@@ -354,21 +415,55 @@ export class Viewer {
       }
     }
   }
+  render() {
+    this.updateCamera()
+    const r = this.renderer
+    if (!this.contextVisible) {
+      r.render(this.scene, this.camera)
+      return
+    }
+    // Keep room clipping, shadow maps and picking local to the surveyed flat.
+    const planes = r.clippingPlanes
+    r.clippingPlanes = []
+    r.render(this.tower.scene, this.camera)
+    r.clippingPlanes = planes
+    if (this.outside && this.tower.level !== home) return
+    r.autoClear = false
+    try {
+      if (!this.outside) {
+        this.tint.color.set(
+          this.mode > 1
+            ? this.evening
+              ? '#485377'
+              : '#e1f4ff'
+            : getComputedStyle(r.domElement.parentElement).backgroundColor,
+        )
+        this.tint.opacity = this.mode > 1 ? 0.18 : 0.68
+        r.clippingPlanes = []
+        r.render(this.wash, this.screen)
+        r.clippingPlanes = planes
+      }
+      r.clearDepth()
+      r.render(this.scene, this.camera)
+    } finally {
+      r.clippingPlanes = planes
+      r.autoClear = true
+    }
+  }
   frame(time) {
     const dt = Math.min((time - this.last) / 1000, 0.05)
     this.last = time
     if (this.mode >= 4) this.walk(dt)
-    if (this.mode===4) {
-      const step=(this.keys.size||this.path.length)?Math.sin(time*.011)*.39:0
-      if(this.stride!==step){
+    if (this.mode === 4) {
+      const step = this.keys.size || this.path.length ? Math.sin(time * 0.011) * 0.39 : 0
+      if (this.stride !== step) {
         this.avatar.userData.step(step)
-        this.stride=step
-        this.pending=true
+        this.stride = step
+        this.pending = true
       }
     }
     if (this.pending && this.width && this.house) {
-      this.updateCamera()
-      this.renderer.render(this.scene, this.camera)
+      this.render()
       this.pending = false
     }
     requestAnimationFrame((t) => this.frame(t))
@@ -435,7 +530,7 @@ export class Viewer {
         return
       }
       const floor = this.project(e),
-        hit = this.mode < 2 && !this.events.presenting() ? this.hit() : -1
+        hit = !this.outside && this.mode < 2 && !this.events.presenting() ? this.hit() : -1
       const pan = e.shiftKey || e.button === 2 || (this.mode === 1 && hit < 0)
       this.action = {
         hit: pan ? -1 : hit,
@@ -476,9 +571,25 @@ export class Viewer {
         this.look -= dx * 0.006
         this.tilt = limit(this.tilt - dy * 0.005, -1.31, 1.31)
       } else if (a.pan) {
-        const pos = this.project(e),
-          before = this.project(prev)
-        if (pos && before) this.target.add(before.sub(pos))
+        if (this.outside) {
+          const orbit = this.tower
+          const scale =
+            orbit.view === 'street'
+              ? 0.025 / orbit.zoom
+              : (this.camera.top - this.camera.bottom) / this.height
+          orbit.target.addScaledVector(
+            new V().setFromMatrixColumn(this.camera.matrixWorld, 0),
+            -dx * scale,
+          )
+          orbit.target.addScaledVector(
+            new V().setFromMatrixColumn(this.camera.matrixWorld, 1),
+            dy * scale,
+          )
+        } else {
+          const pos = this.project(e),
+            before = this.project(prev)
+          if (pos && before) this.target.add(before.sub(pos))
+        }
       } else if (a.hit >= 0) {
         const pos = this.project(e)
         if (!pos || !a.floor) return
@@ -490,8 +601,16 @@ export class Viewer {
           this.refresh(a.hit)
         }
       } else {
-        this.yaw -= dx * 0.007
-        this.pitch = limit(this.pitch + dy * 0.006, 0.14, 1.55)
+        const orbit = this.orbit
+        if (this.outside && orbit.top) {
+          this.leaveTopView()
+        }
+        orbit.yaw -= dx * 0.007
+        orbit.pitch = limit(
+          orbit.pitch + dy * 0.006,
+          this.outside && orbit.view === 'street' ? -0.75 : 0.14,
+          1.55,
+        )
       }
       this.pending = true
     }
@@ -500,7 +619,7 @@ export class Viewer {
       const a = this.action
       if (!a) return
       this.action = null
-      if (this.mode < 2 && !this.events.presenting()) {
+      if (!this.outside && this.mode < 2 && !this.events.presenting()) {
         if (a.hit >= 0 && a.moved) this.events.save()
         if (!a.moved || a.hit >= 0) this.events.pick(a.hit)
       } else if (!a.moved && this.mode >= 4) {

@@ -52,6 +52,12 @@ Choose a layout by name. **Light boho** has the built-in bench, **Terracotta** r
 
 > In Third person, walk from the hall through the suite doorway and turn toward the bed. The camera jumps when it reaches the door frame. Reproduce that movement, smooth the camera transition, and keep the avatar and camera clear of walls. Check First person still follows the original path.
 
+## Building and street
+
+> In Garage, move the highlighted sample bay to the second space from the left in the rear row as seen from the gate. Keep 18 bays and move the camera target with the marker. Show the result from above and from the lift lobby.
+
+> Use this balcony photo to adjust the nearby rooftops, distant towers and tree heights. Keep the fourth-floor elevation and all measured openings unchanged. Compare First person → Balcony in daylight and evening with Surroundings enabled. Keep the photo and all identifying details private.
+
 ## Review the result
 
 - **Check scope.** A catalog default affects newly added pieces. A preset can supply its own color. A saved layout can retain an older value. Use a fresh browser profile to see shipped defaults without deleting your work.

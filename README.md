@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Manaíra Flat</h1>
 <p align="center">
-  Walk through a three-bedroom apartment, rearrange the furniture, and compare two kitchen remodels.
+  Explore a nine-storey tower, step inside a fourth-floor apartment, and compare two kitchen remodels.
 </p>
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
@@ -84,6 +84,36 @@ Use the Node version pinned in [mise.toml](mise.toml). Run `npm ci` and `npm run
 
 ## Take a tour
 
+### From the street to the balcony
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="previews/tower-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="previews/tower.png">
+        <img src="previews/tower.png" alt="Scale model of the tower and its street, with the fourth floor marked" width="100%">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="previews/street-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="previews/street.png">
+        <img src="previews/street.png" alt="Street view looking up at the entrance, balconies and bedroom windows" width="100%">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+1. Choose **Building** and drag to orbit. Try **Street** for a view from the pavement or **Top view** for the plot from above.
+2. Select **4 · Your flat** to peel away the upper floors. The street-side flat shows your current layout. Use the numbered buttons to compare levels, or **Tower** to put the roof back.
+3. Choose **Garage** or **G**. Select **Lift lobby** or **Sample bay** to zoom in. Use **Fit to view** to return.
+4. Choose **Enter flat** and turn on **Surroundings** (the trees switch). In 3D the building fades behind the flat. Choose **First person → Balcony** to look out over the neighborhood. Turn the switch off for the original view. The browser remembers this preference.
+
+The tower has two flats per level above an open garage. The exterior, neighboring flats, 18 parking bays, highlighted space and streets are illustrative. Only the edited flat uses the surveyed interior. No map connection is needed.
+
+### Apartment cameras
+
 | View | How to use it |
 | --- | --- |
 | **3D view** | Drag empty space to orbit, Shift-drag to pan, and scroll or pinch to zoom. Use the fit button to recenter. |
@@ -118,7 +148,7 @@ The [prompt cookbook](docs/prompts.md) covers new furniture, UI colors, material
 
 | Mise | npm | Result |
 | --- | --- | --- |
-| `mise run test` | `npm test` | Checks survey geometry, room access and walking routes across all presets. |
+| `mise run test` | `npm test` | Checks survey geometry, walking routes, floor visibility and parking layout. |
 | `mise run build` | `npm run build` | Creates the static site in `dist/` and a single offline file at `dist/Manaira.html`. |
 | `mise run preview` | `npm run preview` | Serves the most recent production build locally. |
 
