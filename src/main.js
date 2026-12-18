@@ -1,4 +1,5 @@
 import './style.css'
+import { mountMarket } from './market.js'
 import {
   createElement,
   Building2,
@@ -948,12 +949,13 @@ function action(name, value) {
   }
 }
 document.addEventListener('click', (e) => {
+  if (!$('#market').hidden) return
   const b = e.target.closest('[data-act]')
   if (b) action(...b.dataset.act.split(':'))
   else if (!popup.contains(e.target)) roomMenu(false)
 })
 document.addEventListener('keydown', (e) => {
-  if (themes.matches(':popover-open')) return
+  if (!$('#market').hidden || themes.matches(':popover-open')) return
   if (modal.open) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') $('#accept').click()
     return
@@ -979,3 +981,10 @@ document.addEventListener('keydown', (e) => {
 })
 changeView(0)
 save()
+mountMarket((open) => {
+  if (open && presenting) action('present')
+  $('main').inert = open
+  viewer.keys.clear()
+  viewer.path = []
+  viewer.pending = true
+})

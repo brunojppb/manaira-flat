@@ -14,3 +14,7 @@ mise.local.toml
 *.usdz
 *.[mM][pP]4
 __pycache__/
+
+# Local rental planning files
+rent-plan.json
+Manaira-owner.html

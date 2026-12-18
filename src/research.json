@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "months": [
+    {"period":"2025-06","reviewed":"2026-12-18","report":"https://downloads.fipe.org.br/indices/fipezap/fipezap-202506-residencial-locacao.pdf#page=32","published":"2025-07","city":44.61,"district":45.2},
+    {"period":"2026-09","reviewed":"2026-12-18","report":"https://imoveis.grupoolx.com.br/media/uploads/fipezap_202609_residencial_locacao_01f9ab38d7.pdf#page=32","published":"2026-10","city":51.86,"district":null},
+    {"period":"2026-10","reviewed":"2026-12-18","report":"https://downloads.fipe.org.br/indices/fipezap/fipezap-202610-residencial-locacao.pdf#page=32","published":"2026-11","city":52.62,"district":null},
+    {"period":"2026-11","reviewed":"2026-12-18","report":"https://downloads.fipe.org.br/indices/fipezap/fipezap-202611-residencial-locacao.pdf#page=32","published":"2026-12","city":53.35,"district":55.1,
+      "monthly":1.4,"ytd":9.95,"yearly":10.86,"yield":6.88,"sample":3153,
+      "growth":{"Manaíra":13.2,"Bessa":12.3,"Altiplano Cabo Branco":10.2,"Jardim Oceania":7.5,"Cabo Branco":5.8}}
+  ]
+}

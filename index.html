@@ -29,6 +29,7 @@
           <h1>Apt Manaíra</h1>
           <small>75.3 m² <b>·</b> 3 bedrooms <b>·</b> 2 baths</small>
         </div>
+        <button id="market-toggle" aria-controls="market">Rental Market</button>
       </div>
       <nav aria-label="Camera views"></nav>
       <div class="actions">
@@ -111,6 +112,16 @@
       </button>
       <div id="toast" role="status" hidden></div>
     </main>
+    <div id="market" role="main" aria-labelledby="market-title" hidden>
+      <div class="market-wrap">
+        <div class="market-title">
+          <h2 id="market-title" tabindex="-1">Rental Market</h2>
+          <span id="market-date"></span>
+        </div>
+        <div id="market-nav" role="navigation" aria-label="Rental Market"></div>
+        <div id="market-page"></div>
+      </div>
+    </div>
     <dialog><div id="dialog"></div></dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

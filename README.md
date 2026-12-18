@@ -8,6 +8,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#take-a-tour">Take a tour</a> &nbsp;·&nbsp;
+  <a href="#rental-market">Rental Market</a> &nbsp;·&nbsp;
   <a href="#deploy-to-cloudflare-pages">Cloudflare Pages</a> &nbsp;·&nbsp;
   <a href="docs/prompts.md">Prompt cookbook</a> &nbsp;·&nbsp;
   <a href="AGENTS.md">Architecture</a>
@@ -83,6 +84,28 @@ Use the Node version pinned in [mise.toml](mise.toml). Run `npm ci` and `npm run
 </details>
 
 ## Take a tour
+
+### Rental Market
+
+Open **Rental Market** in the header to explore asking rents in Manaíra, João Pessoa. **Flat studio** returns to your current view and layout.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="previews/market-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="previews/market.png">
+  <img src="previews/market.png" alt="Rental Market overview with monthly asking rents and neighborhood growth" width="100%">
+</picture>
+
+- **Overview** links observed months to the underlying reports. N/A marks missing neighborhood data. The averages describe advertisements and cannot establish this apartment’s fair rent.
+- **Comparables** filters by inclusions, size or proximity. The median includes only packages with known condominium terms. Check availability and utility inclusions before using a listing.
+- **Simulator** compares a proposed package with full occupancy at the reference rate. Public examples start from the package median. Expenses start at zero. Enter monthly IPTU, condominium and maintenance, a management percentage and an estimated value for yields. Annual net deducts twelve months of fixed expenses and management on collected income. Break-even uses gross receipts. Inputs stay in memory until reload.
+- **Negotiation** separates contractual indexation, negotiated changes and review under Brazilian law.
+- **Research & Sources** exports the monthly archive as JSON. To add a month, copy one entry in the exported file and update the period, review date, report and observed figures. Import the file locally. Identical entries are skipped and conflicting changes are rejected. Export a backup before clearing browser storage or changing browsers.
+
+#### Local planning copy
+
+The public website and the standard offline build contain public research and hypothetical scenarios. For private planning, keep a JSON file in a private directory outside the checkout. Use positive BRL numbers for `current`, `adjustment`, `conservative`, `target` and `ask`, dates in `DD/MM/YYYY` for `start` and `next`, and four dates in `steps` (month/year or day/month/year) for adjustment, research, discussion and signing.
+
+After `mise run build`, run `node tools/owner.js /absolute/path/to/rent-plan.json`. Open the resulting `Manaira-owner.html` directly from disk. The command writes beside the JSON file and refuses to overwrite an existing copy. Both files contain plaintext financial details. Keep both private and never host or commit them. Research exports exclude this plan.
 
 ### Bright boho kitchen
 
@@ -204,7 +227,7 @@ In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pa
 
 Choose **Save and Deploy**. The [Pages build image](https://developers.cloudflare.com/pages/configuration/build-image/) reads the Node version from [.node-version](.node-version). No environment variables or API keys are needed. With [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/), pushes to `main` update production and other branches get previews by default.
 
-**What gets published?** The Pages build clears `dist/` and writes only the viewer and its assets, including the floor plan and starter layouts. Personal edits stay in the browser and are separate for localhost, preview URLs and the production domain.
+**What gets published?** The Pages build clears `dist/` and writes the viewer, floor plan, starter layouts and public rental research. Layout edits and imported research stay in the browser and are separate for localhost, preview URLs and the production domain.
 
 Both builds use `dist/`. After a Pages build, preview or deployment, run `npm run build` to regenerate `dist/Manaira.html` for offline use.
 

@@ -32,6 +32,14 @@ The browser loads [index.html](index.html) and [src/main.js](src/main.js) throug
 | [src/style.css](src/style.css) | Defines the UI theme, responsive panels and touch controls. [public/logo.svg](public/logo.svg) is the brand mark and favicon. |
 | [tools/portable.js](tools/portable.js) | Inlines the built JS module, stylesheet, logo and font. It assumes one module and one stylesheet. Recheck that assumption before splitting bundles. |
 
+### Rental Market
+
+The header toggles between the persistent editor and [the dashboard](src/market.js) using `#rental-market/<section>`. Keep the inactive editor inert and preserve the current camera, history and theme. [Market styles](src/market.css) reuse theme tokens. [rent.js](src/rent.js) owns property facts, comparable packages, scenario presets and income calculations. Run [rent tests](test/rent.test.js) and check both themes on narrow screens.
+
+Append observed months to [research.json](src/research.json). The version 1 archive uses `period` and optional `published` in YYYY-MM, `reviewed` in YYYY-MM-DD, a matching FipeZAP PDF `report`, and `city` and `district` in BRL/m². Use null for a missing district observation. Optional fields are `sample`, `monthly`, `ytd`, `yearly`, `yield` and `growth` (neighborhood to annual percentage). Percentages use points. Check sources manually, preserve gaps and use [mergeArchive](src/research.js) to verify the update. Imports merge locally under `manaira-research-v1`. Never replace historical months with forecasts.
+
+Keep the location at neighborhood and city level. Omit identifying URLs, plan details and identifying material from the repository, builds, screenshots and research exports. [The owner generator](tools/owner.js) is a separate manual, local-only step. Never run it from a build or deploy task.
+
 ### Building and surroundings
 
 The viewer constructs a separate exterior scene on first use. Mode `-1` explores the site. The fourth-floor cutaway reuses the live flat and its active furniture. Other units use a simplified plan. In flat modes, `manaira-surroundings` controls a tinted background pass independently of layout history. Keep Plan isolated. Use `viewer.render()` for both display and export so the passes stay in sync.
